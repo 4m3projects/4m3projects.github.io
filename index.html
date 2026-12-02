@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4M3 | Projektübersicht</title>
+<meta name="description" content="Die 4M3-Startseite mit einer Übersicht und Links zu unseren Projekten.">
+<style>
+:root{color-scheme:light dark;--bg:#f4f6fb;--paper:#fff;--ink:#121e35;--muted:#43516a;--line:#cbd5e4;--accent:#1554aa}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--paper:#1b263b;--ink:#f4f7ff;--muted:#c0cce2;--line:#465673;--accent:#accfff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+.wrap{max-width:70rem;margin:auto;padding-inline:clamp(1.25rem,5vw,4rem)}
+header{padding-block:clamp(2rem,7vw,5rem) 2rem;border-top:.4rem solid var(--accent)}
+.brand{font-size:clamp(3.5rem,12vw,7.5rem);font-weight:850;letter-spacing:-.08em;line-height:1;margin:0 0 .45rem}
+h1{font-size:clamp(1.65rem,5vw,3rem);line-height:1.15;margin:0}
+.lead,p{color:var(--muted)}h2{font-size:1.25rem;margin:0 0 1rem}
+.grid{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:1rem}
+li{display:flex}.card{width:100%;display:flex;flex-direction:column;align-items:flex-start;text-decoration:none;background:var(--paper);border:1px solid var(--line);border-radius:1rem;padding:1.35rem;color:var(--ink)}
+.card:hover{border-color:var(--accent)}a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+h3{margin:0;font-size:1.12rem}.card p{margin:.5rem 0 1.15rem}.go{margin-top:auto;color:var(--accent);font-weight:650;text-decoration:underline;text-underline-offset:.2em}
+footer{margin-top:3rem;padding-block:1.25rem 2rem;border-top:1px solid var(--line);color:var(--muted)}footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="wrap"><p class="brand">4M3</p><h1>Unsere Projekte</h1><p class="lead">Ein Einstieg in die Projekte von 4M3. Hier findest du die öffentlichen Projektseiten und unsere Repositories.</p></header>
+<main class="wrap">
+<section aria-labelledby="faktenchecks">
+<h2 id="faktenchecks">Faktenchecks</h2>
+<ul class="grid">
+<li><a class="card" href="https://4m3projects.github.io/politik4m3Facktencheck/"><h3>Politik4M3 Faktencheck</h3><p>Geprüfte Aussagen aus Interviews, Videos und Debatten, mit Einordnung und Quellen.</p><span class="go">Hauptportal öffnen <span aria-hidden="true">↗</span></span></a></li>
+<li><a class="card" href="https://4m3projects.github.io/politik4m3FaktencheckKlima/"><h3>Klima &amp; Energie</h3><p>Faktenchecks zu Klimawandel, Stromerzeugung und Energiewende.</p><span class="go">Klima-Faktencheck öffnen <span aria-hidden="true">↗</span></span></a></li>
+<li><a class="card" href="https://4m3projects.github.io/politik4m3FaktencheckUngeskriptet/"><h3>Ungeskriptet</h3><p>Faktenchecks zu Folgen von Ben Ungeskriptet und zu ausgewählten Reaktionen.</p><span class="go">Ungeskriptet-Faktencheck öffnen <span aria-hidden="true">↗</span></span></a></li>
+</ul>
+</section>
+</main>
+<footer class="wrap"><a href="https://github.com/4m3projects?tab=repositories">Weitere öffentliche Projekte auf GitHub</a></footer>
+</body>
+</html>
