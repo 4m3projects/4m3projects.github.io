@@ -15,3 +15,6 @@ footer{margin-top:3rem;padding-block:1.25rem 2rem;border-top:1px solid var(--lin
 .nav{display:flex;flex-wrap:wrap;gap:1rem;margin:0 0 1.4rem}.nav a,main a{color:var(--accent)}
 .nav a[aria-current=page]{font-weight:750}.headerLogo{display:inline-block;margin-bottom:1rem}.headerLogo img{display:block;width:4rem;height:auto;border-radius:.45rem}
 .role{font-size:.875rem;font-weight:700;color:var(--accent);margin:.35rem 0 0}.card .role{margin:.35rem 0 .9rem}.profile{max-width:48rem}.profile p,.intro{max-width:65ch}
+
+.intro-video{margin-block:2rem 1rem}.video-link{display:block;max-width:38rem;overflow:hidden;border:1px solid var(--line);border-radius:1rem;background:var(--paper);font-weight:700;text-decoration:none}
+.video-link:hover{border-color:var(--accent);text-decoration:underline}.video-link img{display:block;width:100%;height:auto}.video-link>span{display:block;padding:.85rem 1rem}.video-link small{display:block;color:var(--muted);font-weight:500;margin-top:.25rem}.video-note{font-size:.875rem}.playlist-link{margin-block:1.75rem 0}
