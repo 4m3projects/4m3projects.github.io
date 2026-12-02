@@ -33,3 +33,10 @@ footer{margin-top:3rem;padding-block:1.25rem 2rem;border-top:1px solid var(--lin
 .site-nav a:hover,.site-nav a[aria-current=page],.site-nav .section-active{background:var(--bg);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
 .crumbs a{color:var(--accent)}.crumbs{font-size:.875rem;color:var(--muted)}
 .page-heading{padding-block-end:1.25rem}.home-content{padding-block:clamp(.5rem,5vw,3rem) 1rem}.home-content .lead{font-size:clamp(1.12rem,2.3vw,1.35rem)}.projects-section{margin-top:2rem}
+
+html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
+.site-sticky{position:sticky;top:0;z-index:10;margin-block-end:clamp(1rem,3vw,1.8rem)}
+.site-sticky .site-header{margin-block-end:0}
+.site-crumb-bar{background:var(--bg);border-bottom:1px solid var(--line)}
+.site-crumb-bar .crumbs{margin:0 auto;padding-block:.38rem}
+@media print{.site-sticky{position:static}}
