@@ -290,6 +290,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const routes = new Map(english ? [
     ["/en/", ["start", "Home"]],
     ["/en/projects/", ["projects", "Projects"]],
+    ["/en/projects/tools/", ["tools", "Tools"]],
+    ["/en/projects/games/", ["games", "Games"]],
     ["/en/about/", ["team", "About us"]],
     ["/en/about/jens/", ["profile", "Team profiles"]],
     [overview, ["overview", "Help overview"]],
@@ -351,7 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let returnTo;
 
   function loadTopics() {
-    pending ??= fetch(t("/help-topics.json?v=3", "/en/help-topics.json?v=2"), { credentials: "same-origin" })
+    pending ??= fetch(t("/help-topics.json?v=3", "/en/help-topics.json?v=3"), { credentials: "same-origin" })
       .then(response => {
         if (!response.ok) throw new Error("Hilfe nicht verfügbar");
         return response.json();
