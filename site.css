@@ -90,3 +90,7 @@ html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
 .site-player iframe{display:block;width:100%;aspect-ratio:16 / 9;height:auto;border:0;border-radius:.5rem;background:#000}
 .site-player .site-actions{margin-block:.75rem}
 @media print{.site-utilities,.site-dialog{display:none!important}.has-site-utilities body{padding-bottom:0}}
+
+/* Marke und Teilen rahmen die Werkzeugleiste ein. */
+.site-utility-inner>a:first-child{margin-inline-end:auto}
+.site-utility-inner>button:last-child{margin-inline-start:auto}

@@ -45,16 +45,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const utility = document.createElement("div");
   utility.innerHTML = `
     <div class="site-utilities" role="group" aria-label="Seitenfunktionen"><div class="wrap site-utility-inner">
-      <a class="site-control" href="/infos/projekte/tools/" aria-label="4M3: Tools" title="4M3: Projekte → Tools">
+      <a class="site-control" href="/" aria-label="4M3: Startseite" title="4M3: Startseite">
         <strong>4M3</strong>
       </a>
-      <button type="button" class="site-control" data-share aria-label="Teilen" title="Teilen">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
-      </button>
+      
       <button type="button" class="site-control" data-settings aria-label="Einstellungen" title="Einstellungen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
       </button>
-    </div></div>
+    
+      <button type="button" class="site-control" data-share aria-label="Teilen" title="Teilen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
+      </button>
+      </div></div>
     <dialog class="site-dialog" data-panel="share" aria-labelledby="share-heading"><form method="dialog">
       <h2 id="share-heading">Seite teilen</h2>
       <label for="site-share-link">Link zur aktuellen Seite</label>
