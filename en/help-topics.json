@@ -1,6 +1,6 @@
 {
   "start": {"title": "The 4M3 home page", "paragraphs": ["Choose Projects to see what we are working on, or About us to meet the team.", "Use the language menu next to the question mark to switch between Deutsch and English. Use Settings at the bottom to change the theme, or Share to send this page."]},
-  "projects": {"title": "Finding projects", "paragraphs": ["This page shows the English editions we plan to make. To see the current tools, games and other projects, switch to Deutsch."]},
+  "projects": {"title": "Finding projects", "paragraphs": ["Choose a tool or game card to open its English version. Use the language menu next to Help to switch back to German. The full German catalogue also includes YouTube channels and fact-checks."]},
   "team": {"title": "Meet the team", "paragraphs": ["Select a portrait or a name to open a profile. English profiles do not load German introduction videos."]},
   "profile": {"title": "Team profiles", "paragraphs": ["Use the breadcrumb or Back to the team to return to the overview. Choose Deutsch in the language menu to open the corresponding German profile."]},
   "overview": {"title": "Using this help overview", "paragraphs": ["Choose Home, Projects or About us below. To open help for the page you are currently on, select the question mark." ]}
