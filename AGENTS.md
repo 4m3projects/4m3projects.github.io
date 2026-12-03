@@ -14,9 +14,10 @@
 
 - Die zentrale Hilfeübersicht verlinkt auf die Tools. Ausführliche Tool-Beispiele und Screenshots liegen im jeweiligen Repository und werden im passenden Hilfe-Pop-up gezeigt, nicht im zentralen Katalog.
 
-## Aufbau der Hilfe-Pop-ups
+## Aufbau aller Dialoge
 
-- Nutze einen festen Kopf mit dem Titel „Hilfe“ und einem sichtbaren × oben rechts. Halte die Position beim Themenwechsel und Scrollen stabil. Nur der Inhalt unter dem Kopf scrollt, nicht der Dialog oder die Seite dahinter. Die ×-Schaltfläche ist mindestens 44 × 44 CSS-Pixel groß und heißt für Screenreader „Schließen“. Escape schließt ebenfalls und der Fokus kehrt zur auslösenden Schaltfläche zurück. Prüfe beides auf schmalen Handys und Desktop, auch mit langem Text. Die Details stehen im [gemeinsamen Projektstandard](docs/4m3-projektstandard.md).
+- Für Hilfe, Einstellungen, Teilen, Medien und alle weiteren modalen Pop-ups gilt der [gemeinsame 4M3-Dialogstandard](docs/4m3-projektstandard.md#4-gemeinsamer-dialogstandard-für-alle-4m3-seiten). Verwende hier `dialogHead` und `openSiteDialog` aus `site.js` sowie die gemeinsame Dialoghülle in `site.css`.
+- Prüfe bei Änderungen den festen Kopf mit ×, das Scrollen nur im Inhalt, Escape und Fokus-Rückgabe. Teste auch die eigentliche Aktion (z. B. Teilen oder die Einwilligung in die Video-Einbettung).
 
 ## Sprachen auf der Hauptseite
 
