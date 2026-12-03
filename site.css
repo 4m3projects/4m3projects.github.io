@@ -92,5 +92,10 @@ html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
 @media print{.site-utilities,.site-dialog{display:none!important}.has-site-utilities body{padding-bottom:0}}
 
 /* Marke und Teilen rahmen die Werkzeugleiste ein. */
-.site-utility-inner>a:first-child{margin-inline-end:auto}
-.site-utility-inner>button:last-child{margin-inline-start:auto}
+.site-utility-inner>button:nth-child(2){margin-inline-end:auto}
+.site-utility-inner>button:nth-last-child(2){margin-inline-start:auto}
+
+.site-focus-mode.has-site-utilities body{padding-bottom:0}
+.site-focus-mode.has-site-utilities{scroll-padding-bottom:.5rem}
+.site-fullscreen-exit{position:fixed;right:max(.65rem,env(safe-area-inset-right,0px));bottom:max(.65rem,env(safe-area-inset-bottom,0px));z-index:21;padding:.25rem;box-shadow:0 .15rem .65rem #0003}
+@media print{.site-fullscreen-exit{display:none!important}}
