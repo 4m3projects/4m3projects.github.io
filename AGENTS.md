@@ -13,3 +13,7 @@
 - Hilfe bei neuen Bedienfunktionen gleich mitliefern und bei Änderungen im selben Pull Request aktualisieren. Nutze aktuelle, lokal gespeicherte Screenshots mit Beispieldaten, wenn sie einen Handgriff klarer machen. Gib Alternativtext und Bildunterschrift an; der Text muss auch ohne Bilder verständlich sein.
 
 - Die zentrale Hilfeübersicht verlinkt auf die Tools. Ausführliche Tool-Beispiele und Screenshots liegen im jeweiligen Repository und werden im passenden Hilfe-Pop-up gezeigt, nicht im zentralen Katalog.
+
+## Aufbau der Hilfe-Pop-ups
+
+- Nutze einen festen Kopf mit dem Titel „Hilfe“ und einem sichtbaren × oben rechts. Halte die Position beim Themenwechsel und Scrollen stabil. Nur der Inhalt unter dem Kopf scrollt, nicht der Dialog oder die Seite dahinter. Die ×-Schaltfläche ist mindestens 44 × 44 CSS-Pixel groß und heißt für Screenreader „Schließen“. Escape schließt ebenfalls und der Fokus kehrt zur auslösenden Schaltfläche zurück. Prüfe beides auf schmalen Handys und Desktop, auch mit langem Text. Die Details stehen im [gemeinsamen Projektstandard](docs/4m3-projektstandard.md).

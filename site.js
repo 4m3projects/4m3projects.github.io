@@ -304,14 +304,17 @@ document.addEventListener("DOMContentLoaded", () => {
   dialog.setAttribute("aria-labelledby", "site-help-heading");
   dialog.innerHTML = `
     <div class="site-help-heading">
-      <h2 id="site-help-heading" tabindex="-1">Hilfe</h2>
-      <form method="dialog"><button class="site-control" aria-label="Hilfe schließen" title="Hilfe schließen">×</button></form>
+      <h2 id="site-help-heading">Hilfe</h2>
+      <form method="dialog"><button class="site-control" aria-label="Schließen" title="Schließen">×</button></form>
     </div>
-    <div data-help-content aria-live="polite"></div>
-    <div class="site-help-links">
-      <label for="site-help-topic">Andere Themen dieser Website</label>
-      <select id="site-help-topic"></select>
-      <a href="${overview}">Zur Hilfeübersicht</a>
+    <div class="site-help-scroll">
+      <h3 data-help-title>Hilfe</h3>
+      <div data-help-content aria-live="polite"></div>
+      <div class="site-help-links">
+        <label for="site-help-topic">Andere Themen dieser Website</label>
+        <select id="site-help-topic"></select>
+        <a href="${overview}">Zur Hilfeübersicht</a>
+      </div>
     </div>`;
   document.body.append(dialog);
 
@@ -319,7 +322,8 @@ document.addEventListener("DOMContentLoaded", () => {
   topicLabels.set("video", "Vorstellungsvideos");
   const select = dialog.querySelector("select");
   for (const [key,label] of topicLabels) select.add(new Option(label, key));
-  const heading = dialog.querySelector("h2");
+  const heading = dialog.querySelector("[data-help-title]");
+  const scroll = dialog.querySelector(".site-help-scroll");
   const body = dialog.querySelector("[data-help-content]");
   let pending;
   let revision = 0;
@@ -340,6 +344,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function showTopic(key) {
     const attempt = ++revision;
+    scroll.scrollTop = 0;
     heading.textContent = "Hilfe: " + topicLabels.get(key);
     body.textContent = "Hilfe wird geladen …";
     try {
@@ -364,7 +369,7 @@ document.addEventListener("DOMContentLoaded", () => {
     select.value = current;
     dialog.showModal();
     void showTopic(current);
-    heading.focus({ preventScroll: true });
+    dialog.querySelector("button").focus({ preventScroll: true });
   }
   launcher.addEventListener("click", openHelp);
   select.addEventListener("change", () => { void showTopic(select.value); });
