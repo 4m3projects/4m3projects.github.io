@@ -1,7 +1,47 @@
 {
-  "start": {"title": "The 4M3 home page", "paragraphs": ["Choose Projects to see what we are working on, or About us to meet the team.", "Use the language menu next to the question mark to switch between Deutsch and English. Use Settings at the bottom to change the theme, or Share to send this page."]},
-  "projects": {"title": "Finding projects", "paragraphs": ["Choose a tool or game card to open its English version. Use the language menu next to Help to switch back to German. The full German catalogue also includes YouTube channels and fact-checks."]},
-  "team": {"title": "Meet the team", "paragraphs": ["Select a portrait or a name to open a profile. English profiles do not load German introduction videos."]},
-  "profile": {"title": "Team profiles", "paragraphs": ["Use the breadcrumb or Back to the team to return to the overview. Choose Deutsch in the language menu to open the corresponding German profile."]},
-  "overview": {"title": "Using this help overview", "paragraphs": ["Choose Home, Projects or About us below. To open help for the page you are currently on, select the question mark." ]}
+  "start": {
+    "title": "The 4M3 home page",
+    "paragraphs": [
+      "Choose Projects to see what we are working on, or About us to meet the team.",
+      "Use the language menu next to the question mark to switch between Deutsch and English. Use Settings at the bottom to change the theme, or Share to send this page."
+    ]
+  },
+  "projects": {
+    "title": "Finding projects",
+    "paragraphs": [
+      "Choose Browse tools or Browse games to open a category page, or select a card to go straight to the English app. The language menu next to Help switches back to the full German catalogue."
+    ]
+  },
+  "team": {
+    "title": "Meet the team",
+    "paragraphs": [
+      "Select a portrait or a name to open a profile. English profiles do not load German introduction videos."
+    ]
+  },
+  "profile": {
+    "title": "Team profiles",
+    "paragraphs": [
+      "Use the breadcrumb or Back to the team to return to the overview. Choose Deutsch in the language menu to open the corresponding German profile."
+    ]
+  },
+  "overview": {
+    "title": "Using this help overview",
+    "paragraphs": [
+      "Choose a topic below. To open help for the page you are currently on, select the question mark."
+    ]
+  },
+  "tools": {
+    "title": "Choosing a tool",
+    "paragraphs": [
+      "Open Rechner4M3 for the calculator, graphs and conversions, or Zeit4M3 for time and calendar tools.",
+      "Use the question mark inside the tool for help with the current view. The language menu on this page switches to the German tools category."
+    ]
+  },
+  "games": {
+    "title": "Choosing a game",
+    "paragraphs": [
+      "Choose the Vier4M3 board for a two-dimensional game or the cube for a three-dimensional game.",
+      "Both versions have in-game help: after opening a game, select the question mark. The language menu here opens the same category in German."
+    ]
+  }
 }
