@@ -128,3 +128,16 @@ body:has(.site-help[open]){overflow:hidden}
   .site-nav{font-size:.875em}.site-nav a{padding-inline:.25em}
 }
 @media print{.site-help-button{display:none!important}}
+
+/* Locale switcher is a link menu, so it also works without JavaScript. */
+.site-bar:has(.site-language){display:grid;grid-template-columns:auto minmax(0,1fr) 44px}
+.site-bar:has(.site-language):has(.site-help-button){grid-template-columns:auto minmax(0,1fr) 44px 44px}
+.site-language{position:relative;align-self:start}
+.site-language summary{width:44px;height:44px;padding:0;gap:.22rem;font-size:.72rem;font-weight:750;cursor:pointer;list-style:none}
+.site-language summary::-webkit-details-marker{display:none}
+.site-language ul{list-style:none;position:absolute;z-index:2;inset-block-start:100%;inset-inline-end:0;min-width:9rem;margin:.25rem 0 0;padding:.3rem;background:var(--paper);border:1px solid var(--line);border-radius:.65rem;box-shadow:0 6px 20px #0003}
+.site-language a{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .5rem;border-radius:.35rem;color:var(--ink);text-decoration:none}
+.site-language a:hover,.site-language a[aria-current]{background:var(--bg);color:var(--accent)}
+@media(max-width:40rem){.site-nav > a[href="/en/"]{display:none}}
+@media(max-width:19rem){.site-bar:has(.site-language){column-gap:.22rem}.site-bar:has(.site-language) .site-nav{font-size:.77rem;gap:0}}
+@media print{.site-language{display:none!important}}

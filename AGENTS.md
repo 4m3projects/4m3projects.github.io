@@ -17,3 +17,7 @@
 ## Aufbau der Hilfe-Pop-ups
 
 - Nutze einen festen Kopf mit dem Titel „Hilfe“ und einem sichtbaren × oben rechts. Halte die Position beim Themenwechsel und Scrollen stabil. Nur der Inhalt unter dem Kopf scrollt, nicht der Dialog oder die Seite dahinter. Die ×-Schaltfläche ist mindestens 44 × 44 CSS-Pixel groß und heißt für Screenreader „Schließen“. Escape schließt ebenfalls und der Fokus kehrt zur auslösenden Schaltfläche zurück. Prüfe beides auf schmalen Handys und Desktop, auch mit langem Text. Die Details stehen im [gemeinsamen Projektstandard](docs/4m3-projektstandard.md).
+
+## Sprachen auf der Hauptseite
+
+Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für übersetzte Seiten gegenseitige Sprachlinks und hreflang nach. Pflege Bedienelemente und Hilfetexte passend zur gewählten Sprache. Zeige keine nicht verfügbaren Kanal-, Video- oder Projektangebote als englische Version. Siehe [Sprachen auf der 4M3-Hauptseite](docs/sprachen.md).
