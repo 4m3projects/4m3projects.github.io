@@ -69,7 +69,7 @@ html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
 }
 .site-control[hidden],.site-player [hidden]{display:none}
 .site-control:hover{border-color:var(--accent);background:var(--bg)}
-.site-utilities .site-control{font-size:.82rem;color:var(--utility-text);background:var(--utility-button);border-color:var(--utility-line)}
+.site-utilities .site-control{box-sizing:border-box;width:44px;padding:.25rem;font-size:.82rem;color:var(--utility-text);background:var(--utility-button);border-color:var(--utility-line)}
 .site-utilities .site-control:hover{background:var(--utility-hover);border-color:var(--utility-active)}
 .site-utilities .site-control:focus-visible{outline-color:var(--utility-active)}
 .site-control svg{width:18px;height:18px;flex:none}
