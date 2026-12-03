@@ -351,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let returnTo;
 
   function loadTopics() {
-    pending ??= fetch(t("/help-topics.json?v=3", "/en/help-topics.json?v=1"), { credentials: "same-origin" })
+    pending ??= fetch(t("/help-topics.json?v=3", "/en/help-topics.json?v=2"), { credentials: "same-origin" })
       .then(response => {
         if (!response.ok) throw new Error("Hilfe nicht verfügbar");
         return response.json();
