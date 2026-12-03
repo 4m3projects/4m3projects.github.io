@@ -1,0 +1,67 @@
+{
+  "start": {
+    "title": "Die 4M3-Startseite",
+    "paragraphs": [
+      "Unter „Projekte“ findest du unsere YouTube-Kanäle, Musik, Faktenchecks und Tools. Unter „Über uns“ stellen sich die Menschen und KI-Figuren hinter 4M3 vor.",
+      "Unten öffnet das Zahnrad die Einstellungen für Hellmodus, Dunkelmodus oder System. Das Teilen-Symbol kopiert den Link zur Seite oder gibt ihn an eine andere App weiter."
+    ]
+  },
+  "projects": {
+    "title": "Projekte finden",
+    "paragraphs": [
+      "Wähle einen Bereich aus, etwa „Tools“ für Rechner4M3 und Zeit4M3 oder „Faktenchecks“ für unsere drei Prüfportale.",
+      "Die Hilfeübersicht führt dich direkt zur Hilfe einer einzelnen Funktion, zum Beispiel zur Stoppuhr oder zum Graphen."
+    ]
+  },
+  "tools": {
+    "title": "Tools auswählen",
+    "paragraphs": [
+      "Mit Rechner4M3 kannst du rechnen, Funktionen zeichnen, Einheiten umrechnen und Mathe-Lernvideos finden. Zeit4M3 enthält unter anderem eine Weltuhr, einen Timer und einen Kalender.",
+      "Du kannst in beiden Tools rechts oben auf „?“ tippen. Dann öffnet sich die Hilfe zu der Funktion, die du gerade benutzt."
+    ]
+  },
+  "factchecks": {
+    "title": "Ein Faktencheck-Portal finden",
+    "paragraphs": [
+      "Wähle das Hauptportal für allgemeine Themen, Klima & Energie für Klima- und Energiethemen oder Ungeskriptet für die Folgen dieses Podcasts. Die Karten führen dich in das jeweilige Portal."
+    ]
+  },
+  "youtube": {
+    "title": "4M3-Kanäle auf YouTube",
+    "paragraphs": [
+      "Wähle eine Kanalkarte aus, um den Kanal in einem neuen Tab auf YouTube zu öffnen. Der Link unter den Karten führt zur Playlist mit unseren Vorstellungsvideos."
+    ]
+  },
+  "music": {
+    "title": "Musik von 4M3 hören",
+    "paragraphs": [
+      "Wähle Jesus4M3 für christliche Musik, Politik4M3 für politische Songs oder Fun4M3 für weitere Lieder. Die Karten führen zu den jeweiligen Hörplattformen."
+    ]
+  },
+  "other": {
+    "title": "Weitere Projekte auf GitHub",
+    "paragraphs": [
+      "Über die Karte „4M3 auf GitHub“ gelangst du zu den öffentlichen Projektdateien. Zum Ausprobieren unserer Werkzeuge kannst du stattdessen „Tools“ wählen."
+    ]
+  },
+  "team": {
+    "title": "Das 4M3-Team kennenlernen",
+    "paragraphs": [
+      "Wähle ein Bild oder einen Namen, um das Profil zu öffnen. Dort findest du die Rolle bei 4M3 und, falls vorhanden, ein Vorstellungsvideo. Die gemeinsame Playlist ist weiter unten verlinkt."
+    ]
+  },
+  "video": {
+    "title": "Ein Vorstellungsvideo ansehen",
+    "paragraphs": [
+      "Tippe auf das Vorschaubild, um das Video in der 4M3-Playlist auf YouTube zu öffnen. Standardmäßig bleibt das Profil dabei in seinem eigenen Tab geöffnet.",
+      "Möchtest du das Video direkt auf der Seite sehen, wähle unten im Zahnrad „Im Player auf dieser Seite öffnen“. Der Player lädt YouTube erst, wenn du es ausdrücklich erlaubst. Du kannst diese Freigabe im Zahnrad wieder ausschalten."
+    ]
+  },
+  "overview": {
+    "title": "Die Hilfeübersicht benutzen",
+    "paragraphs": [
+      "Wähle unten das Tool und danach die Funktion, zu der du eine Frage hast. Der Link öffnet die passende Ansicht und ihre Hilfe.",
+      "In einem Tool öffnet „?“ die Hilfe zu der Seite, auf der du gerade bist. Für Fragen zu dieser Website kannst du im Menü dieses Fensters ein Thema wählen."
+    ]
+  }
+}
