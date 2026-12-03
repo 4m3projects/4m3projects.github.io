@@ -33,6 +33,7 @@ footer{margin-top:3rem;padding-block:1.25rem 2rem;border-top:1px solid var(--lin
 .site-nav a{color:var(--ink);font-weight:650;text-decoration:none;padding:.55rem clamp(.4rem,1vw,.85rem);border-radius:.55rem;line-height:1.35}
 /* Das Logo und der 4M3-Link bleiben auch im kompakten Menü erreichbar. */
 @media(max-width:40rem){.site-nav > a[href="/"]{display:none}}
+@media(max-width:23rem){.site-nav a{padding-inline:.25rem}}
 .site-nav a:hover,.site-nav a[aria-current=page],.site-nav .section-active{background:var(--bg);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
 .crumbs a{color:var(--accent)}.crumbs{font-size:.875rem;color:var(--muted)}
 .page-heading{padding-block-end:1.25rem}.home-content{padding-block:clamp(.5rem,5vw,3rem) 1rem}.home-content .lead{font-size:clamp(1.12rem,2.3vw,1.35rem)}.projects-section{margin-top:2rem}
