@@ -11,3 +11,5 @@
 
 - Bei neuen 4M3-Repositories und größeren Änderungen den [4M3-Projektstandard](docs/4m3-projektstandard.md) anwenden: Zweck und Sichtbarkeit klären, README und KI-Anweisungen pflegen, Tests dokumentieren und den vereinbarten Veröffentlichungsweg prüfen.
 - Hilfe bei neuen Bedienfunktionen gleich mitliefern und bei Änderungen im selben Pull Request aktualisieren. Nutze aktuelle, lokal gespeicherte Screenshots mit Beispieldaten, wenn sie einen Handgriff klarer machen. Gib Alternativtext und Bildunterschrift an; der Text muss auch ohne Bilder verständlich sein.
+
+- Die zentrale Hilfeübersicht verlinkt auf die Tools. Ausführliche Tool-Beispiele und Screenshots liegen im jeweiligen Repository und werden im passenden Hilfe-Pop-up gezeigt, nicht im zentralen Katalog.
