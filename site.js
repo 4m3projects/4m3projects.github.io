@@ -53,10 +53,12 @@ document.addEventListener("DOMContentLoaded", () => {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
       </button>
     
+      <button type="button" class="site-control" data-fullscreen aria-label="Vollbild" title="Vollbild öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
       <button type="button" class="site-control" data-share aria-label="Teilen" title="Teilen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
       </button>
       </div></div>
+    <button type="button" class="site-control site-fullscreen-exit" data-fullscreen-exit aria-label="Vollbild beenden" title="Vollbild beenden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
     <dialog class="site-dialog" data-panel="share" aria-labelledby="share-heading"><form method="dialog">
       <h2 id="share-heading">Seite teilen</h2>
       <label for="site-share-link">Link zur aktuellen Seite</label>
@@ -100,6 +102,42 @@ document.addEventListener("DOMContentLoaded", () => {
   document.body.append(utility);
   measure(utility.querySelector(".site-utilities"), "--site-utility-height");
   root.classList.add("has-site-utilities");
+
+  const bar = utility.querySelector(".site-utilities");
+  const enter = utility.querySelector("[data-fullscreen]");
+  const exit = utility.querySelector("[data-fullscreen-exit]");
+  let fullscreenMode = "";
+  function showFullscreen(mode) {
+    fullscreenMode = mode;
+    root.classList.toggle("site-focus-mode", Boolean(mode));
+    bar.hidden = Boolean(mode);
+    exit.hidden = !mode;
+    (mode ? exit : enter).focus({preventScroll:true});
+  }
+  async function leaveFullscreen() {
+    if (fullscreenMode === "native" && document.fullscreenElement === root) {
+      try { await document.exitFullscreen(); } catch { return; }
+    }
+    showFullscreen("");
+  }
+  enter.addEventListener("click", async () => {
+    if (document.fullscreenEnabled && typeof root.requestFullscreen === "function") {
+      try {
+        await root.requestFullscreen();
+        if (document.fullscreenElement === root) return showFullscreen("native");
+      } catch { /* Use the same view without native fullscreen. */ }
+    }
+    showFullscreen("focus");
+  });
+  exit.addEventListener("click", leaveFullscreen);
+  document.addEventListener("fullscreenchange", () => {
+    if (fullscreenMode === "native" && document.fullscreenElement !== root) showFullscreen("");
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || fullscreenMode !== "focus" || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    void leaveFullscreen();
+  });
 
   const share = utility.querySelector('[data-panel="share"]');
   const shareInput = share.querySelector("input");
