@@ -270,3 +270,114 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   renderSettings();
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+  const overview = "/infos/projekte/hilfe/";
+  const routes = new Map([
+    ["/", ["start", "Startseite"]],
+    ["/infos/projekte/", ["projects", "Projekte"]],
+    ["/infos/projekte/tools/", ["tools", "Tools"]],
+    ["/infos/projekte/faktenchecks/", ["factchecks", "Faktenchecks"]],
+    ["/infos/projekte/musik/", ["music", "Musik"]],
+    ["/infos/projekte/youtube/", ["youtube", "YouTube-Kanäle"]],
+    ["/infos/projekte/weitere/", ["other", "Weitere Projekte"]],
+    ["/infos/ueber-uns/", ["team", "Über uns"]],
+    [overview, ["overview", "Hilfeübersicht"]],
+  ]);
+  const path = location.pathname.replace(/\/index\.html$/, "/").replace(/\/?$/, "/");
+  const intro = Boolean(document.querySelector(".intro-video"));
+  const current = routes.get(path)?.[0] ?? (intro ? "video" : null);
+  const header = document.querySelector(".site-bar");
+  if (!header || !current || typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return;
+
+  const launcher = document.createElement("button");
+  launcher.className = "site-control site-help-button";
+  launcher.type = "button";
+  launcher.setAttribute("aria-label", "Hilfe zu dieser Seite");
+  launcher.setAttribute("aria-haspopup", "dialog");
+  launcher.title = "Hilfe zu dieser Seite";
+  launcher.textContent = "?";
+  header.append(launcher);
+
+  const dialog = document.createElement("dialog");
+  dialog.className = "site-dialog site-help";
+  dialog.setAttribute("aria-labelledby", "site-help-heading");
+  dialog.innerHTML = `
+    <div class="site-help-heading">
+      <h2 id="site-help-heading" tabindex="-1">Hilfe</h2>
+      <form method="dialog"><button class="site-control" aria-label="Hilfe schließen" title="Hilfe schließen">×</button></form>
+    </div>
+    <div data-help-content aria-live="polite"></div>
+    <div class="site-help-links">
+      <label for="site-help-topic">Andere Themen dieser Website</label>
+      <select id="site-help-topic"></select>
+      <a href="${overview}">Zur Hilfeübersicht</a>
+    </div>`;
+  document.body.append(dialog);
+
+  const topicLabels = new Map(Array.from(routes.values()));
+  topicLabels.set("video", "Vorstellungsvideos");
+  const select = dialog.querySelector("select");
+  for (const [key,label] of topicLabels) select.add(new Option(label, key));
+  const heading = dialog.querySelector("h2");
+  const body = dialog.querySelector("[data-help-content]");
+  let pending;
+  let revision = 0;
+  let returnTo;
+
+  function loadTopics() {
+    pending ??= fetch("/help-topics.json?v=1", { credentials: "same-origin" })
+      .then(response => {
+        if (!response.ok) throw new Error("Hilfe nicht verfügbar");
+        return response.json();
+      })
+      .catch(error => {
+        pending = null; // A transient failure should not prevent retry on the next open.
+        throw error;
+      });
+    return pending;
+  }
+
+  async function showTopic(key) {
+    const attempt = ++revision;
+    heading.textContent = "Hilfe: " + topicLabels.get(key);
+    body.textContent = "Hilfe wird geladen …";
+    try {
+      const topics = await loadTopics();
+      if (!dialog.open || attempt !== revision) return;
+      const topic = Object.hasOwn(topics, key) ? topics[key] : null;
+      if (!topic || !Array.isArray(topic.paragraphs)) throw new Error("Thema nicht verfügbar");
+      heading.textContent = "Hilfe: " + topic.title;
+      body.replaceChildren(...topic.paragraphs.map(text => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        return paragraph;
+      }));
+    } catch {
+      if (dialog.open && attempt === revision) body.textContent = "Dieser Hilfetext konnte nicht geladen werden. Die Hilfeübersicht ist unten verlinkt.";
+    }
+  }
+
+  function openHelp() {
+    if (dialog.open) return;
+    returnTo = document.activeElement;
+    select.value = current;
+    dialog.showModal();
+    void showTopic(current);
+    heading.focus({ preventScroll: true });
+  }
+  launcher.addEventListener("click", openHelp);
+  select.addEventListener("change", () => { void showTopic(select.value); });
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    revision++;
+    const trigger = returnTo && returnTo !== document.body ? returnTo : launcher;
+    trigger.focus({ preventScroll: true });
+    const url = new URL(location.href);
+    if (url.searchParams.get("hilfe") === "1") {
+      url.searchParams.delete("hilfe");
+      history.replaceState(history.state, "", url);
+    }
+  });
+  if (new URLSearchParams(location.search).get("hilfe") === "1") openHelp();
+});

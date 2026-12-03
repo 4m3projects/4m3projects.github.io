@@ -99,3 +99,18 @@ html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
 .site-focus-mode.has-site-utilities{scroll-padding-bottom:.5rem}
 .site-fullscreen-exit{position:fixed;right:max(.65rem,env(safe-area-inset-right,0px));bottom:max(.65rem,env(safe-area-inset-bottom,0px));z-index:21;padding:.25rem;box-shadow:0 .15rem .65rem #0003}
 @media print{.site-fullscreen-exit{display:none!important}}
+
+/* Context help shares the sticky header without enlarging the mobile navigation unnecessarily. */
+.site-bar:has(.site-help-button){display:grid;grid-template-columns:auto minmax(0,1fr) 44px}
+.site-help-button{width:44px;padding:0;align-self:start;font-size:1.15rem;font-weight:800}
+.site-help-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem}
+.site-help-heading h2{padding-block:.45rem;margin:0}
+.site-help-links{display:grid;gap:.35rem;margin-top:1rem}
+.site-help-links select{max-width:100%;min-height:44px;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.5rem;color:var(--ink);background:var(--bg);font:inherit}
+.site-help-links a{color:var(--accent);justify-self:start;padding-block:.3rem}
+.help-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem}
+.help-catalog section{padding:1rem 1.15rem;background:var(--paper);border:1px solid var(--line);border-radius:1rem}
+.help-catalog ul{padding:0;margin:0;list-style:none}
+.help-catalog li a{display:flex;align-items:center;min-height:44px;padding:.3rem 0;text-underline-offset:.2em}
+@media(max-width:23rem){.site-bar:has(.site-help-button){column-gap:.45rem}}
+@media print{.site-help-button{display:none!important}}
