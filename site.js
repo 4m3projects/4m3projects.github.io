@@ -1,7 +1,232 @@
 "use strict";
-const stickySiteNav=document.querySelector(".site-sticky");
-if(stickySiteNav){
- const updateStickyOffset=()=>document.documentElement.style.setProperty("--site-sticky-height",Math.ceil(stickySiteNav.getBoundingClientRect().height)+"px");
- updateStickyOffset();
- if(typeof ResizeObserver==="function")new ResizeObserver(updateStickyOffset).observe(stickySiteNav);
+
+const keys = {
+  theme: "4m3.theme.v1",
+  youtube: "4m3.home.youtube.v1",
+  playback: "4m3.home.video-playback.v1",
+};
+const preferences = {
+  theme: ["system", "light", "dark"],
+  youtube: ["off", "on"],
+  playback: ["external", "internal"],
+};
+const settings = {};
+function readSetting(name) {
+  try {
+    const value = localStorage.getItem(keys[name]);
+    return preferences[name].includes(value) ? value : preferences[name][0];
+  } catch {
+    return preferences[name][0];
+  }
 }
+function setSetting(name, value) {
+  settings[name] = value;
+  try { localStorage.setItem(keys[name], value); } catch { /* use the choice for this page */ }
+}
+for (const name of Object.keys(keys)) settings[name] = readSetting(name);
+function applyTheme() {
+  document.documentElement.dataset.theme = settings.theme;
+}
+applyTheme();
+
+document.addEventListener("DOMContentLoaded", () => {
+  const root = document.documentElement;
+  const stickyNav = document.querySelector(".site-sticky");
+  function measure(element, property) {
+    if (!element) return;
+    const update = () => root.style.setProperty(property, Math.ceil(element.getBoundingClientRect().height) + "px");
+    update();
+    if (typeof ResizeObserver === "function") new ResizeObserver(update).observe(element);
+    else window.addEventListener("resize", update);
+  }
+  measure(stickyNav, "--site-sticky-height");
+
+  // All strings below are site-authored markup. User-visible URLs/titles are set using DOM properties.
+  const utility = document.createElement("div");
+  utility.innerHTML = `
+    <div class="site-utilities" role="group" aria-label="Seitenfunktionen"><div class="wrap site-utility-inner">
+      <a class="site-control" href="/infos/projekte/tools/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9M9 5H5v14h14v-4"/></svg>Tools
+      </a>
+      <button type="button" class="site-control" data-share>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>Teilen
+      </button>
+      <button type="button" class="site-control" data-settings>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>Einstellungen
+      </button>
+    </div></div>
+    <dialog class="site-dialog" data-panel="share" aria-labelledby="share-heading"><form method="dialog">
+      <h2 id="share-heading">Seite teilen</h2>
+      <label for="site-share-link">Link zur aktuellen Seite</label>
+      <input id="site-share-link" type="url" readonly>
+      <div class="site-actions">
+        <button type="button" class="site-control" data-copy>Link kopieren</button>
+        <button type="button" class="site-control" data-native-share hidden>Weitere Apps …</button>
+        <a class="site-control" data-whatsapp target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+      </div>
+      <p class="site-status" role="status"></p>
+      <button class="site-control">Schließen</button>
+    </form></dialog>
+    <dialog class="site-dialog" data-panel="settings" aria-labelledby="settings-heading"><form method="dialog">
+      <h2 id="settings-heading">Einstellungen</h2>
+      <fieldset><legend>Darstellung</legend>
+        <label><input name="theme" type="radio" value="system"> System</label>
+        <label><input name="theme" type="radio" value="light"> Hellmodus</label>
+        <label><input name="theme" type="radio" value="dark"> Dunkelmodus</label>
+        <p>Gilt in diesem Browser auch für Rechner4M3 und Zeit4M3.</p>
+      </fieldset>
+      <fieldset><legend>Vorstellungsvideos</legend>
+        <label><input name="playback" type="radio" value="external"> Auf YouTube öffnen (neuer Tab)</label>
+        <label><input name="playback" type="radio" value="internal"> Im Player auf dieser Seite öffnen</label>
+      </fieldset>
+      <fieldset><legend>YouTube-Einbettungen</legend>
+        <label><input name="youtube" type="checkbox"> YouTube-Inhalte auf dieser Website erlauben</label>
+        <p>Erst wenn du die Einbettung erlaubst und ein Video im Player öffnest, verbindet sich dein Browser mit YouTube. Die Vorschaubilder stammen von 4M3.</p>
+      </fieldset>
+      <button class="site-control">Schließen</button>
+    </form></dialog>
+    <dialog class="site-dialog site-player" data-panel="video" aria-labelledby="player-heading">
+      <h2 id="player-heading">Vorstellungsvideo</h2>
+      <p data-player-note>Erlaube YouTube-Inhalte, um dieses Video hier abzuspielen.</p>
+      <div data-player-frame></div>
+      <div class="site-actions">
+        <button type="button" class="site-control" data-allow>YouTube erlauben und abspielen</button>
+        <a class="site-control" data-external target="_blank" rel="noopener noreferrer">Auf YouTube ansehen ↗</a>
+      </div>
+      <form method="dialog"><button class="site-control">Schließen</button></form>
+    </dialog>`;
+  document.body.append(utility);
+  measure(utility.querySelector(".site-utilities"), "--site-utility-height");
+  root.classList.add("has-site-utilities");
+
+  const share = utility.querySelector('[data-panel="share"]');
+  const shareInput = share.querySelector("input");
+  const shareStatus = share.querySelector('[role="status"]');
+  const nativeShare = share.querySelector("[data-native-share]");
+  const panel = utility.querySelector('[data-panel="settings"]');
+  const video = utility.querySelector('[data-panel="video"]');
+  const player = video.querySelector("[data-player-frame]");
+  const playerNote = video.querySelector("[data-player-note]");
+  const allow = video.querySelector("[data-allow]");
+  let activeIntro = null;
+
+  function openPanel(dialog) {
+    if (!dialog.open) dialog.showModal();
+  }
+  utility.querySelector("[data-share]").addEventListener("click", () => {
+    shareInput.value = location.href;
+    share.querySelector("[data-whatsapp]").href = "https://wa.me/?text=" + encodeURIComponent(shareInput.value);
+    nativeShare.hidden = typeof navigator.share !== "function";
+    shareStatus.textContent = "";
+    openPanel(share);
+  });
+  share.querySelector("[data-copy]").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(shareInput.value);
+      shareStatus.textContent = "Link kopiert.";
+    } catch {
+      shareInput.focus();
+      shareInput.select();
+      shareStatus.textContent = "Der Link ist markiert und kann manuell kopiert werden.";
+    }
+  });
+  nativeShare.addEventListener("click", async () => {
+    try {
+      await navigator.share({ title: document.title, url: shareInput.value });
+    } catch (error) {
+      if (error.name !== "AbortError") shareStatus.textContent = "Du kannst den Link stattdessen kopieren.";
+    }
+  });
+
+  function renderSettings() {
+    for (const input of panel.querySelectorAll('input[type="radio"]')) {
+      input.checked = settings[input.name] === input.value;
+    }
+    panel.querySelector('input[name="youtube"]').checked = settings.youtube === "on";
+    for (const intro of intros) {
+      const internal = settings.playback === "internal";
+      intro.caption.textContent = internal ? "Im Player auf dieser Seite öffnen" : intro.externalCaption;
+      intro.note.textContent = internal
+        ? "Der Player verbindet sich erst nach Zustimmung mit YouTube."
+        : intro.externalNote;
+    }
+  }
+  utility.querySelector("[data-settings]").addEventListener("click", () => {
+    renderSettings();
+    openPanel(panel);
+  });
+  panel.addEventListener("change", (event) => {
+    const { name, type, value, checked } = event.target;
+    if (!Object.hasOwn(keys, name)) return;
+    const choice = type === "checkbox" ? (checked ? "on" : "off") : value;
+    if (!preferences[name].includes(choice)) return;
+    setSetting(name, choice);
+    applyTheme();
+    renderSettings();
+  });
+
+  function stopVideo() {
+    player.replaceChildren();
+    player.hidden = true;
+    allow.hidden = false;
+    playerNote.textContent = "Erlaube YouTube-Inhalte, um dieses Video hier abzuspielen.";
+  }
+  function loadVideo() {
+    if (!activeIntro || !video.open || settings.youtube !== "on" || player.firstChild) return;
+    const frame = document.createElement("iframe");
+    frame.src = "https://www.youtube-nocookie.com/embed/" + activeIntro.id;
+    frame.title = activeIntro.title;
+    frame.allow = "encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    player.hidden = false;
+    allow.hidden = true;
+    playerNote.textContent = "Falls das Video im Player nicht verfügbar ist, öffne es direkt auf YouTube.";
+    player.append(frame);
+  }
+  const intros = [];
+  for (const anchor of document.querySelectorAll(".intro-video .video-link[href]")) {
+    const link = new URL(anchor.href);
+    const id = link.searchParams.get("v");
+    const caption = anchor.querySelector("small");
+    const note = anchor.closest(".intro-video").querySelector(".video-note");
+    if (link.origin !== "https://www.youtube.com" || link.pathname !== "/watch" ||
+        !id || !/^[A-Za-z0-9_-]{11}$/.test(id) || !caption || !note) continue;
+    const title = Array.from(caption.parentElement.childNodes)
+      .filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join("").trim();
+    const intro = { anchor, caption, note, id, title, externalCaption: caption.textContent, externalNote: note.textContent };
+    intros.push(intro);
+    anchor.addEventListener("click", (event) => {
+      if (settings.playback !== "internal" || event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
+      activeIntro = intro;
+      video.querySelector("h2").textContent = intro.title;
+      video.querySelector("[data-external]").href = anchor.href;
+      stopVideo();
+      openPanel(video);
+      loadVideo();
+      // Keep focus on a visible control if opening immediately hides the consent button.
+      if (allow.hidden) video.querySelector("[data-external]").focus();
+    });
+  }
+  allow.addEventListener("click", () => {
+    setSetting("youtube", "on");
+    loadVideo();
+    video.querySelector("[data-external]").focus();
+  });
+  video.addEventListener("close", () => {
+    if (video.open) return;
+    stopVideo();
+    activeIntro = null;
+  });
+  window.addEventListener("storage", (event) => {
+    for (const name of Object.keys(keys)) {
+      if (event.key === keys[name] || event.key === null) settings[name] = readSetting(name);
+    }
+    applyTheme();
+    renderSettings();
+    if (video.open && settings.youtube !== "on") stopVideo();
+  });
+  renderSettings();
+});
