@@ -74,11 +74,29 @@ html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
 .site-utilities .site-control:focus-visible{outline-color:var(--utility-active)}
 .site-control svg{width:18px;height:18px;flex:none}
 .site-control:focus-visible,.site-dialog :is(input,button,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.site-dialog{
-  width:min(34rem,calc(100% - 1.5rem));max-height:calc(100dvh - 2rem);padding:clamp(.85rem,3vw,1.35rem);
-  border:1px solid var(--line);border-radius:.9rem;overflow:auto;background:var(--paper);color:var(--ink)
+/* Shared 4M3 modal: the header never scrolls, only the content does. */
+.site-dialog[open]{
+  display:flex;flex-direction:column;box-sizing:border-box;
+  width:min(var(--site-dialog-width,40rem),calc(100% - 2rem));
+  max-height:90vh;max-height:90dvh;
+  margin:max(env(safe-area-inset-top,0px),min(5vh,2rem)) auto auto;
+  padding:0;overflow:hidden;border:1px solid var(--line);border-radius:.9rem;
+  background:var(--paper);color:var(--ink);box-shadow:0 .65rem 2rem #09112230
 }
 .site-dialog::backdrop{background:#091122aa}
+body:has(.site-dialog[open]){overflow:hidden}
+.site-dialog-head{
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:start;
+  flex:none;gap:.65rem;padding:.6rem 1rem;border-bottom:1px solid var(--line);background:var(--paper)
+}
+.site-dialog-head h2{
+  min-width:0;margin:0;padding-block:.3rem;
+  font:700 1.15rem/1.35 system-ui,sans-serif;overflow-wrap:anywhere
+}
+.site-dialog-close{width:44px;height:44px;padding:0;font-size:1.55rem;line-height:1}
+.site-dialog-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem}
+.site-dialog-body>:first-child{margin-block-start:0}
+.site-dialog-body>:last-child{margin-block-end:0}
 .site-dialog fieldset{margin:0 0 .85rem;padding:.45rem .7rem;border:1px solid var(--line);border-radius:.55rem}
 .site-dialog legend{font-weight:700}
 .site-dialog fieldset label{display:flex;align-items:center;gap:.45rem;min-height:2rem;cursor:pointer}
@@ -86,7 +104,7 @@ html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
 .site-dialog input[type="url"]{width:100%;margin:.3rem 0 .75rem;padding:.5rem;border:1px solid var(--line);border-radius:.3rem;font:inherit;color:var(--ink);background:var(--bg)}
 .site-actions{display:flex;flex-wrap:wrap;gap:.45rem}
 .site-status{margin:.65rem 0}
-.site-player{width:min(55rem,calc(100% - 1.5rem))}
+.site-player{--site-dialog-width:55rem}
 .site-player iframe{display:block;width:100%;aspect-ratio:16 / 9;height:auto;border:0;border-radius:.5rem;background:#000}
 .site-player .site-actions{margin-block:.75rem}
 @media print{.site-utilities,.site-dialog{display:none!important}.has-site-utilities body{padding-bottom:0}}
@@ -103,13 +121,7 @@ html{scroll-padding-top:calc(var(--site-sticky-height,7rem) + .5rem)}
 /* Context help shares the sticky header without enlarging the mobile navigation unnecessarily. */
 .site-bar:has(.site-help-button){display:grid;grid-template-columns:auto minmax(0,1fr) 44px}
 .site-help-button{width:44px;padding:0;align-self:start;font-size:1.15rem;font-weight:800}
-.site-help[open]{display:flex;flex-direction:column;width:min(40rem,calc(100% - 2rem));margin:min(5vh,2rem) auto auto;max-height:90vh;max-height:90dvh;padding:0;overflow:hidden}
-body:has(.site-help[open]){overflow:hidden}
-.site-help-heading{display:flex;flex:none;align-items:center;justify-content:space-between;gap:.65rem;padding:.6rem 1rem;border-bottom:1px solid var(--line);background:var(--paper)}
-.site-help-heading h2{margin:0;font:700 1.15rem/1.35 system-ui,sans-serif}
-.site-help-heading button{width:44px;height:44px;padding:0;font-size:1.55rem;line-height:1}
-.site-help-scroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1rem}
-.site-help-scroll h3{margin:0 0 .65rem;font-size:1.12rem}
+.site-help [data-help-title]{margin:0 0 .65rem;font-size:1.12rem}
 .site-help-links{display:grid;gap:.35rem;margin-top:1rem}
 .site-help-links select{max-width:100%;min-height:44px;padding:.3rem .6rem;border:1px solid var(--line);border-radius:.5rem;color:var(--ink);background:var(--bg);font:inherit}
 .site-help-links a{color:var(--accent);justify-self:start;padding-block:.3rem}

@@ -1,4 +1,4 @@
-# 4M3-Projektstandard: Repository und Hilfe
+# 4M3-Projektstandard: Repository, Hilfe und Dialoge
 
 Diese Checkliste gilt für neue 4M3-Projekte und für größere Änderungen an bestehenden Projekten. Projektregeln in der jeweiligen `AGENTS.md` ergänzen sie. Sie ersetzen weder Jens' Freigaben noch die Regeln des jeweiligen Portals.
 
@@ -27,11 +27,21 @@ Diese Checkliste gilt für neue 4M3-Projekte und für größere Änderungen an b
 - **Für neue Benutzeroberflächen Hilfe mitliefern.** Ein einheitliches `?` oben rechts öffnet die Hilfe zur gerade sichtbaren Ansicht. Andere Kapitel desselben Tools bleiben erreichbar, ohne die Ansicht zu wechseln oder Eingaben zu löschen. Die zentrale [4M3-Hilfeübersicht](https://4m3projects.github.io/infos/projekte/hilfe/) bietet Direktlinks, wenn die Funktion öffentlich zugänglich ist. Sie ist ein Wegweiser; die ausführlichen Beispiele und Bilder bleiben im jeweiligen Projekt und erscheinen direkt im passenden Hilfe-Pop-up.
 - **Mit einem echten Beispiel beginnen.** Pro Thema ein Ziel und zwei bis fünf Schritte: Was soll ich tippen? Was passiert danach? Verwende die Beschriftung, die im Programm wirklich steht. Erkläre wichtige Grenzen, etwa Offline-Verfügbarkeit oder Ton im Hintergrund, dort, wo sie relevant werden.
 - **Bilder zeigen Handgriffe, nicht Dekoration.** Nutze aktuelle Screenshots der echten Oberfläche mit neutralen Beispieldaten. Zeige nur den nötigen Ausschnitt, markiere die Stelle bei Bedarf sparsam, ergänze einen kurzen Alternativtext und eine Bildunterschrift. Binde die Bilder im jeweiligen Hilfethema über `images` mit `file`, `alt`, `caption`, `width` und `height` ein. Text und Schritte müssen auch ohne Bild verständlich sein. Prüfe vorab, dass keine Namen, privaten Tabs oder Zugangsdaten zu sehen sind.
-- **Hilfe-Pop-ups einheitlich aufbauen.** Nutze einen festen Kopf mit dem Titel „Hilfe“ und einem sichtbaren × oben rechts. Halte die Position beim Themenwechsel und Scrollen stabil. Nur der Inhalt unter dem Kopf scrollt, nicht der Dialog oder die Seite dahinter. Die ×-Schaltfläche ist mindestens 44 × 44 CSS-Pixel groß und heißt für Screenreader „Schließen“. Escape schließt ebenfalls und der Fokus kehrt zur auslösenden Schaltfläche zurück. Prüfe beides auf schmalen Handys und Desktop, auch mit langem Text.
+- **Hilfe wie jeden 4M3-Dialog aufbauen.** Der feste Titel lautet „Hilfe“ bzw. „Help“. Das aktuelle Thema wechselt darunter im Inhalt. Es gilt der [gemeinsame Dialogstandard](#4-gemeinsamer-dialogstandard-für-alle-4m3-seiten).
 - **Schnell und zugänglich halten.** Hilfetexte erst bei Bedarf laden. Bilder lokal, komprimiert und mit festen Abmessungen sowie verzögertem Laden ausliefern. Die vorhandene Offline-Hilfe weiter nutzbar halten.
 - **Mit dem Code pflegen.** Wenn sich Bezeichnungen, Navigation oder Verhalten ändern, aktualisiere Hilfe, Direktlinks und betroffene Bilder im selben Pull Request. Prüfe mindestens eine schmale mobile Ansicht sowie Desktop, den Dialog, die Rückkehr zum Werkzeug und die Hilfe-Direktlinks. Vermerke, was nicht geprüft wurde.
 
-## 4. Kurzer Kopierstart
+## 4. Gemeinsamer Dialogstandard für alle 4M3-Seiten
+
+Dieser Standard gilt für modale Pop-ups aller 4M3-Projekte, nicht nur für Hilfe: zum Beispiel Einstellungen, Teilen, Downloads, Bestätigungen, Player und Detailansichten.
+
+- **Semantik und Kopf.** Verwende nach Möglichkeit natives `<dialog>` mit `showModal()` und `aria-labelledby` für die sichtbare Überschrift. Ein fester, nicht scrollender Kopf enthält den lokalisierten Titel links und ein sichtbares × rechts. Das × ist eine eigene Schaltfläche, mindestens 44 × 44 CSS-Pixel groß, mit lokalisiertem zugänglichem Namen („Schließen“/„Close“). Der Kopf hält seine Position beim Scrollen und bei wechselnden Inhalten. Ein längerer Titel darf umbrechen, aber das × nicht verdrängen. Schließe auch mit Escape; eine zusätzliche Schließen-Taste am Ende des Inhalts ist nicht nötig.
+- **Größe und Scrollen.** Begrenze die Höhe an der tatsächlichen Ansichtsfläche (z. B. `90vh` als Fallback, dann `90dvh`). Lasse an den Rändern Platz für kleine Displays und Safe Areas. Ein normaler Dialog ist höchstens ungefähr 40 rem breit; ein Medien- oder Arbeitsdialog darf breiter sein. Der Rahmen selbst hat `overflow: hidden`; nur der getrennte Inhalt darunter darf scrollen (`min-height: 0`, `overflow-y: auto`, `overscroll-behavior: contain`). Blockiere Scrollen und Interaktion auf der Seite dahinter.
+- **Einheitliches Erscheinungsbild.** Nutze dieselbe Dialoghülle für alle Dialoge eines Projekts: Hintergrund, Text- und Rahmenfarben aus dem aktuellen Projekt-Theme, dezenter Rahmen und abgerundete Ecken, gedimmter Hintergrund sowie ein sichtbarer Tastaturfokus. Trenne Kopf und Inhalt optisch durch eine Linie. Änderungen an Bedienung oder Struktur gelten für Deutsch und Englisch und, sofern angeboten, für die Offline-Fassung.
+- **Fokus und Funktion.** Setze den Fokus beim Öffnen auf eine sinnvolle, sichtbare Stelle (standardmäßig das ×; bei Eingabeaufgaben ggf. zuerst das Eingabefeld). Nutze den nativen Fokusbereich. Schließen per × oder Escape gibt den Fokus an das auslösende Element zurück, bei Direktlinks an die passende Schaltfläche. Aktionsschaltflächen, Formulare, Datenschutz-Einwilligungen und gespeicherte Einstellungen funktionieren wie zuvor.
+- **Abnahme.** Teste auf schmalen Handys und Desktop, hell und dunkel, mit Tastatur sowie mit so langem Inhalt, dass gescrollt werden muss. Prüfe die feste Lage des ×, Escape, Fokus-Rückgabe, Scrollsperre der Seite dahinter und die eigentliche Aktion des Dialogs. Verlinke diesen Abschnitt aus `AGENTS.md` des jeweiligen Repositories, statt den Standard dort zu duplizieren.
+
+## 5. Kurzer Kopierstart
 
 In der `README.md` eines neuen Projekts sollten mindestens diese fünf Punkte beantwortet sein:
 

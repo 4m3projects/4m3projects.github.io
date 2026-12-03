@@ -33,6 +33,29 @@ const english = document.documentElement.lang === "en";
 const t = (de, en) => english ? en : de;
 const homePath = t("/", "/en/");
 
+// Shared by every modal on this website. The form closes the native dialog;
+// Escape and focus trapping remain browser-managed.
+function dialogHead(headingId, title) {
+  const closeLabel = t("Schließen", "Close");
+  return `<header class="site-dialog-head">
+    <h2 id="${headingId}">${title}</h2>
+    <form method="dialog"><button class="site-control site-dialog-close" type="submit"
+      aria-label="${closeLabel}" title="${closeLabel}">×</button></form>
+  </header>`;
+}
+
+function openSiteDialog(dialog, trigger) {
+  if (dialog.open) return;
+  if (typeof dialog.showModal !== "function") return;
+  dialog.showModal();
+  dialog.querySelector(".site-dialog-body").scrollTop = 0;
+  dialog.querySelector(".site-dialog-close").focus({preventScroll: true});
+  dialog.addEventListener("close", () => {
+    if (!dialog.open && trigger?.isConnected) trigger.focus({preventScroll: true});
+  }, {once: true});
+}
+
+
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.documentElement;
   const stickyNav = document.querySelector(".site-sticky");
@@ -73,8 +96,9 @@ document.addEventListener("DOMContentLoaded", () => {
       </button>
       </div></div>
     <button type="button" class="site-control site-fullscreen-exit" data-fullscreen-exit aria-label="${t("Vollbild beenden", "Exit full screen")}" title="${t("Vollbild beenden", "Exit full screen")}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
-    <dialog class="site-dialog" data-panel="share" aria-labelledby="share-heading"><form method="dialog">
-      <h2 id="share-heading">${t("Seite teilen", "Share this page")}</h2>
+    <dialog class="site-dialog" data-panel="share" aria-labelledby="share-heading">
+      ${dialogHead("share-heading", t("Seite teilen", "Share this page"))}
+      <div class="site-dialog-body">
       <label for="site-share-link">${t("Link zur aktuellen Seite", "Link to this page")}</label>
       <input id="site-share-link" type="url" readonly>
       <div class="site-actions">
@@ -83,10 +107,11 @@ document.addEventListener("DOMContentLoaded", () => {
         <a class="site-control" data-whatsapp target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
       </div>
       <p class="site-status" role="status"></p>
-      <button class="site-control">${t("Schließen", "Close")}</button>
-    </form></dialog>
-    <dialog class="site-dialog" data-panel="settings" aria-labelledby="settings-heading"><form method="dialog">
-      <h2 id="settings-heading">${t("Einstellungen", "Settings")}</h2>
+      </div>
+    </dialog>
+    <dialog class="site-dialog" data-panel="settings" aria-labelledby="settings-heading">
+      ${dialogHead("settings-heading", t("Einstellungen", "Settings"))}
+      <div class="site-dialog-body">
       <fieldset><legend>${t("Darstellung", "Appearance")}</legend>
         <label><input name="theme" type="radio" value="system"> System</label>
         <label><input name="theme" type="radio" value="light"> ${t("Hellmodus", "Light")}</label>
@@ -101,17 +126,18 @@ document.addEventListener("DOMContentLoaded", () => {
         <label><input name="youtube" type="checkbox"> YouTube-Inhalte auf dieser Website erlauben</label>
         <p>Erst wenn du die Einbettung erlaubst und ein Video im Player öffnest, verbindet sich dein Browser mit YouTube. Die Vorschaubilder stammen von 4M3.</p>
       </fieldset>
-      <button class="site-control">${t("Schließen", "Close")}</button>
-    </form></dialog>
+      </div>
+    </dialog>
     <dialog class="site-dialog site-player" data-panel="video" aria-labelledby="player-heading">
-      <h2 id="player-heading">Vorstellungsvideo</h2>
+      ${dialogHead("player-heading", "Vorstellungsvideo")}
+      <div class="site-dialog-body">
       <p data-player-note>Erlaube YouTube-Inhalte, um dieses Video hier abzuspielen.</p>
       <div data-player-frame></div>
       <div class="site-actions">
         <button type="button" class="site-control" data-allow>YouTube erlauben und abspielen</button>
         <a class="site-control" data-external target="_blank" rel="noopener noreferrer">Auf YouTube ansehen ↗</a>
       </div>
-      <form method="dialog"><button class="site-control">${t("Schließen", "Close")}</button></form>
+      </div>
     </dialog>`;
   document.body.append(utility);
   measure(utility.querySelector(".site-utilities"), "--site-utility-height");
@@ -164,15 +190,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const allow = video.querySelector("[data-allow]");
   let activeIntro = null;
 
-  function openPanel(dialog) {
-    if (!dialog.open) dialog.showModal();
-  }
-  utility.querySelector("[data-share]").addEventListener("click", () => {
+  utility.querySelector("[data-share]").addEventListener("click", (event) => {
     shareInput.value = location.href;
     share.querySelector("[data-whatsapp]").href = "https://wa.me/?text=" + encodeURIComponent(shareInput.value);
     nativeShare.hidden = typeof navigator.share !== "function";
     shareStatus.textContent = "";
-    openPanel(share);
+    openSiteDialog(share, event.currentTarget);
   });
   share.querySelector("[data-copy]").addEventListener("click", async () => {
     try {
@@ -205,9 +228,9 @@ document.addEventListener("DOMContentLoaded", () => {
         : intro.externalNote;
     }
   }
-  utility.querySelector("[data-settings]").addEventListener("click", () => {
+  utility.querySelector("[data-settings]").addEventListener("click", (event) => {
     renderSettings();
-    openPanel(panel);
+    openSiteDialog(panel, event.currentTarget);
   });
   panel.addEventListener("change", (event) => {
     const { name, type, value, checked } = event.target;
@@ -258,10 +281,8 @@ document.addEventListener("DOMContentLoaded", () => {
       video.querySelector("h2").textContent = intro.title;
       video.querySelector("[data-external]").href = anchor.href;
       stopVideo();
-      openPanel(video);
+      openSiteDialog(video, anchor);
       loadVideo();
-      // Keep focus on a visible control if opening immediately hides the consent button.
-      if (allow.hidden) video.querySelector("[data-external]").focus();
     });
   }
   allow.addEventListener("click", () => {
@@ -326,11 +347,8 @@ document.addEventListener("DOMContentLoaded", () => {
   dialog.className = "site-dialog site-help";
   dialog.setAttribute("aria-labelledby", "site-help-heading");
   dialog.innerHTML = `
-    <div class="site-help-heading">
-      <h2 id="site-help-heading">${t("Hilfe", "Help")}</h2>
-      <form method="dialog"><button class="site-control" aria-label="${t("Schließen", "Close")}" title="${t("Schließen", "Close")}">×</button></form>
-    </div>
-    <div class="site-help-scroll">
+    ${dialogHead("site-help-heading", t("Hilfe", "Help"))}
+    <div class="site-dialog-body">
       <h3 data-help-title>${t("Hilfe", "Help")}</h3>
       <div data-help-content aria-live="polite"></div>
       <div class="site-help-links">
@@ -346,11 +364,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const select = dialog.querySelector("select");
   for (const [key,label] of topicLabels) select.add(new Option(label, key));
   const heading = dialog.querySelector("[data-help-title]");
-  const scroll = dialog.querySelector(".site-help-scroll");
+  const scroll = dialog.querySelector(".site-dialog-body");
   const body = dialog.querySelector("[data-help-content]");
   let pending;
   let revision = 0;
-  let returnTo;
 
   function loadTopics() {
     pending ??= fetch(t("/help-topics.json?v=3", "/en/help-topics.json?v=3"), { credentials: "same-origin" })
@@ -388,19 +405,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function openHelp() {
     if (dialog.open) return;
-    returnTo = document.activeElement;
     select.value = current;
-    dialog.showModal();
+    openSiteDialog(dialog, launcher);
     void showTopic(current);
-    dialog.querySelector("button").focus({ preventScroll: true });
   }
   launcher.addEventListener("click", openHelp);
   select.addEventListener("change", () => { void showTopic(select.value); });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
     revision++;
-    const trigger = returnTo && returnTo !== document.body ? returnTo : launcher;
-    trigger.focus({ preventScroll: true });
     const url = new URL(location.href);
     if (url.searchParams.get("hilfe") === "1") {
       url.searchParams.delete("hilfe");
