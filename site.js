@@ -277,6 +277,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ["/", ["start", "Startseite"]],
     ["/infos/projekte/", ["projects", "Projekte"]],
     ["/infos/projekte/tools/", ["tools", "Tools"]],
+    ["/infos/projekte/spiele/", ["games", "Spiele"]],
     ["/infos/projekte/faktenchecks/", ["factchecks", "Faktenchecks"]],
     ["/infos/projekte/musik/", ["music", "Musik"]],
     ["/infos/projekte/youtube/", ["youtube", "YouTube-Kanäle"]],
@@ -330,7 +331,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let returnTo;
 
   function loadTopics() {
-    pending ??= fetch("/help-topics.json?v=1", { credentials: "same-origin" })
+    pending ??= fetch("/help-topics.json?v=2", { credentials: "same-origin" })
       .then(response => {
         if (!response.ok) throw new Error("Hilfe nicht verfügbar");
         return response.json();

@@ -2,14 +2,14 @@
   "start": {
     "title": "Die 4M3-Startseite",
     "paragraphs": [
-      "Unter „Projekte“ findest du unsere YouTube-Kanäle, Musik, Faktenchecks und Tools. Unter „Über uns“ stellen sich die Menschen und KI-Figuren hinter 4M3 vor.",
+      "Unter „Projekte“ findest du unsere YouTube-Kanäle, Musik, Faktenchecks, Tools und Spiele. Unter „Über uns“ stellen sich die Menschen und KI-Figuren hinter 4M3 vor.",
       "Unten öffnet das Zahnrad die Einstellungen für Hellmodus, Dunkelmodus oder System. Das Teilen-Symbol kopiert den Link zur Seite oder gibt ihn an eine andere App weiter."
     ]
   },
   "projects": {
     "title": "Projekte finden",
     "paragraphs": [
-      "Wähle einen Bereich aus, etwa „Tools“ für Rechner4M3 und Zeit4M3 oder „Faktenchecks“ für unsere drei Prüfportale.",
+      "Wähle einen Bereich aus, etwa „Tools“ für Rechner4M3 und Zeit4M3, „Spiele“ für Vier4M3 oder „Faktenchecks“ für unsere drei Prüfportale.",
       "Die Hilfeübersicht führt dich direkt zur Hilfe einer einzelnen Funktion, zum Beispiel zur Stoppuhr oder zum Graphen."
     ]
   },
@@ -18,6 +18,13 @@
     "paragraphs": [
       "Mit Rechner4M3 kannst du rechnen, Funktionen zeichnen, Einheiten umrechnen und Mathe-Lernvideos finden. Zeit4M3 enthält unter anderem eine Weltuhr, einen Timer und einen Kalender.",
       "Du kannst in beiden Tools rechts oben auf „?“ tippen. Dann öffnet sich die Hilfe zu der Funktion, die du gerade benutzt."
+    ]
+  },
+  "games": {
+    "title": "Ein Spiel starten",
+    "paragraphs": [
+      "Wähle die Karte „Vier4M3“, um das Spiel zu starten. Du kannst gegen den Computer oder zu zweit am selben Gerät spielen.",
+      "Die Spielregeln findest du unter „Hilfe zu Vier4M3“ oder über das Fragezeichen im Spiel."
     ]
   },
   "factchecks": {
@@ -60,7 +67,7 @@
   "overview": {
     "title": "Die Hilfeübersicht benutzen",
     "paragraphs": [
-      "Wähle unten das Tool und danach die Funktion, zu der du eine Frage hast. Der Link öffnet die passende Ansicht und ihre Hilfe.",
+      "Wähle unten das Tool oder Spiel, zu dem du eine Frage hast. Der Link öffnet die passende Ansicht und ihre Hilfe.",
       "In einem Tool öffnet „?“ die Hilfe zu der Seite, auf der du gerade bist. Für Fragen zu dieser Website kannst du im Menü dieses Fensters ein Thema wählen."
     ]
   }
