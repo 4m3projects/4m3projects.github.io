@@ -6,3 +6,8 @@
 - Verlinke die zentrale Übersicht `/infos/projekte/hilfe/` aus „Projekte“, „Tools“ und dem Hilfefenster. Verweise aus der Übersicht auf den passenden Hilfeeinstieg im jeweiligen Tool, statt dessen Texte hier zu kopieren. Prüfe neue Links im tatsächlichen Tool.
 - Verwende Text vor Video. Falls später ein Video ergänzt wird, halte die Erklärung auch ohne Video verständlich. Lade YouTube-Inhalte nicht ohne die dafür nötige ausdrückliche Freigabe.
 - Teste neue oder veränderte Hilfe in der passenden Ansicht auf Handy und Desktop, mit Tastatur und ohne Netzzugriff auf den Hilfetext. Links in der Übersicht müssen auch ohne JavaScript sichtbar bleiben.
+
+## Gemeinsamer Projektstandard
+
+- Bei neuen 4M3-Repositories und größeren Änderungen den [4M3-Projektstandard](docs/4m3-projektstandard.md) anwenden: Zweck und Sichtbarkeit klären, README und KI-Anweisungen pflegen, Tests dokumentieren und den vereinbarten Veröffentlichungsweg prüfen.
+- Hilfe bei neuen Bedienfunktionen gleich mitliefern und bei Änderungen im selben Pull Request aktualisieren. Nutze aktuelle, lokal gespeicherte Screenshots mit Beispieldaten, wenn sie einen Handgriff klarer machen. Gib Alternativtext und Bildunterschrift an; der Text muss auch ohne Bilder verständlich sein.
