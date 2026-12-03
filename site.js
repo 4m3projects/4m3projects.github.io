@@ -29,6 +29,10 @@ function applyTheme() {
 }
 applyTheme();
 
+const english = document.documentElement.lang === "en";
+const t = (de, en) => english ? en : de;
+const homePath = t("/", "/en/");
+
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.documentElement;
   const stickyNav = document.querySelector(".site-sticky");
@@ -40,54 +44,64 @@ document.addEventListener("DOMContentLoaded", () => {
     else window.addEventListener("resize", update);
   }
   measure(stickyNav, "--site-sticky-height");
+  const language = document.querySelector(".site-language");
+  if (language) {
+    document.addEventListener("click", event => { if (!language.contains(event.target)) language.open = false; });
+    language.addEventListener("keydown", event => {
+      if (event.key === "Escape" && language.open) {
+        language.open = false;
+        language.querySelector("summary").focus();
+      }
+    });
+  }
 
   // All strings below are site-authored markup. User-visible URLs/titles are set using DOM properties.
   const utility = document.createElement("div");
   utility.innerHTML = `
-    <div class="site-utilities" role="group" aria-label="Seitenfunktionen"><div class="wrap site-utility-inner">
-      <a class="site-control" href="/" aria-label="4M3: Startseite" title="4M3: Startseite">
+    <div class="site-utilities" role="group" aria-label="${t("Seitenfunktionen", "Page controls")}"><div class="wrap site-utility-inner">
+      <a class="site-control" href="${homePath}" aria-label="${t("4M3: Startseite", "4M3: Home")}" title="${t("4M3: Startseite", "4M3: Home")}">
         <strong>4M3</strong>
       </a>
       
-      <button type="button" class="site-control" data-settings aria-label="Einstellungen" title="Einstellungen">
+      <button type="button" class="site-control" data-settings aria-label="${t("Einstellungen", "Settings")}" title="${t("Einstellungen", "Settings")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
       </button>
     
-      <button type="button" class="site-control" data-fullscreen aria-label="Vollbild" title="Vollbild öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
-      <button type="button" class="site-control" data-share aria-label="Teilen" title="Teilen">
+      <button type="button" class="site-control" data-fullscreen aria-label="${t("Vollbild", "Full screen")}" title="${t("Vollbild öffnen", "Enter full screen")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+      <button type="button" class="site-control" data-share aria-label="${t("Teilen", "Share")}" title="${t("Teilen", "Share")}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>
       </button>
       </div></div>
-    <button type="button" class="site-control site-fullscreen-exit" data-fullscreen-exit aria-label="Vollbild beenden" title="Vollbild beenden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
+    <button type="button" class="site-control site-fullscreen-exit" data-fullscreen-exit aria-label="${t("Vollbild beenden", "Exit full screen")}" title="${t("Vollbild beenden", "Exit full screen")}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg></button>
     <dialog class="site-dialog" data-panel="share" aria-labelledby="share-heading"><form method="dialog">
-      <h2 id="share-heading">Seite teilen</h2>
-      <label for="site-share-link">Link zur aktuellen Seite</label>
+      <h2 id="share-heading">${t("Seite teilen", "Share this page")}</h2>
+      <label for="site-share-link">${t("Link zur aktuellen Seite", "Link to this page")}</label>
       <input id="site-share-link" type="url" readonly>
       <div class="site-actions">
-        <button type="button" class="site-control" data-copy>Link kopieren</button>
-        <button type="button" class="site-control" data-native-share hidden>Weitere Apps …</button>
+        <button type="button" class="site-control" data-copy>${t("Link kopieren", "Copy link")}</button>
+        <button type="button" class="site-control" data-native-share hidden>${t("Weitere Apps …", "More apps…")}</button>
         <a class="site-control" data-whatsapp target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
       </div>
       <p class="site-status" role="status"></p>
-      <button class="site-control">Schließen</button>
+      <button class="site-control">${t("Schließen", "Close")}</button>
     </form></dialog>
     <dialog class="site-dialog" data-panel="settings" aria-labelledby="settings-heading"><form method="dialog">
-      <h2 id="settings-heading">Einstellungen</h2>
-      <fieldset><legend>Darstellung</legend>
+      <h2 id="settings-heading">${t("Einstellungen", "Settings")}</h2>
+      <fieldset><legend>${t("Darstellung", "Appearance")}</legend>
         <label><input name="theme" type="radio" value="system"> System</label>
-        <label><input name="theme" type="radio" value="light"> Hellmodus</label>
-        <label><input name="theme" type="radio" value="dark"> Dunkelmodus</label>
-        <p>Gilt in diesem Browser auch für Rechner4M3 und Zeit4M3.</p>
+        <label><input name="theme" type="radio" value="light"> ${t("Hellmodus", "Light")}</label>
+        <label><input name="theme" type="radio" value="dark"> ${t("Dunkelmodus", "Dark")}</label>
+        <p>${t("Gilt in diesem Browser auch für Rechner4M3 und Zeit4M3.", "Also applies to Rechner4M3 and Zeit4M3 in this browser.")}</p>
       </fieldset>
-      <fieldset><legend>Vorstellungsvideos</legend>
+      <fieldset${english ? " hidden" : ""}><legend>Vorstellungsvideos</legend>
         <label><input name="playback" type="radio" value="external"> Auf YouTube öffnen (neuer Tab)</label>
         <label><input name="playback" type="radio" value="internal"> Im Player auf dieser Seite öffnen</label>
       </fieldset>
-      <fieldset><legend>YouTube-Einbettungen</legend>
+      <fieldset${english ? " hidden" : ""}><legend>YouTube-Einbettungen</legend>
         <label><input name="youtube" type="checkbox"> YouTube-Inhalte auf dieser Website erlauben</label>
         <p>Erst wenn du die Einbettung erlaubst und ein Video im Player öffnest, verbindet sich dein Browser mit YouTube. Die Vorschaubilder stammen von 4M3.</p>
       </fieldset>
-      <button class="site-control">Schließen</button>
+      <button class="site-control">${t("Schließen", "Close")}</button>
     </form></dialog>
     <dialog class="site-dialog site-player" data-panel="video" aria-labelledby="player-heading">
       <h2 id="player-heading">Vorstellungsvideo</h2>
@@ -97,7 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <button type="button" class="site-control" data-allow>YouTube erlauben und abspielen</button>
         <a class="site-control" data-external target="_blank" rel="noopener noreferrer">Auf YouTube ansehen ↗</a>
       </div>
-      <form method="dialog"><button class="site-control">Schließen</button></form>
+      <form method="dialog"><button class="site-control">${t("Schließen", "Close")}</button></form>
     </dialog>`;
   document.body.append(utility);
   measure(utility.querySelector(".site-utilities"), "--site-utility-height");
@@ -163,18 +177,18 @@ document.addEventListener("DOMContentLoaded", () => {
   share.querySelector("[data-copy]").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(shareInput.value);
-      shareStatus.textContent = "Link kopiert.";
+      shareStatus.textContent = t("Link kopiert.", "Link copied.");
     } catch {
       shareInput.focus();
       shareInput.select();
-      shareStatus.textContent = "Der Link ist markiert und kann manuell kopiert werden.";
+      shareStatus.textContent = t("Der Link ist markiert und kann manuell kopiert werden.", "The link is selected. You can copy it manually.");
     }
   });
   nativeShare.addEventListener("click", async () => {
     try {
       await navigator.share({ title: document.title, url: shareInput.value });
     } catch (error) {
-      if (error.name !== "AbortError") shareStatus.textContent = "Du kannst den Link stattdessen kopieren.";
+      if (error.name !== "AbortError") shareStatus.textContent = t("Du kannst den Link stattdessen kopieren.", "You can copy the link instead.");
     }
   });
 
@@ -272,8 +286,14 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-  const overview = "/infos/projekte/hilfe/";
-  const routes = new Map([
+  const overview = t("/infos/projekte/hilfe/", "/en/help/");
+  const routes = new Map(english ? [
+    ["/en/", ["start", "Home"]],
+    ["/en/projects/", ["projects", "Projects"]],
+    ["/en/about/", ["team", "About us"]],
+    ["/en/about/jens/", ["profile", "Team profiles"]],
+    [overview, ["overview", "Help overview"]],
+  ] : [
     ["/", ["start", "Startseite"]],
     ["/infos/projekte/", ["projects", "Projekte"]],
     ["/infos/projekte/tools/", ["tools", "Tools"]],
@@ -287,16 +307,16 @@ document.addEventListener("DOMContentLoaded", () => {
   ]);
   const path = location.pathname.replace(/\/index\.html$/, "/").replace(/\/?$/, "/");
   const intro = Boolean(document.querySelector(".intro-video"));
-  const current = routes.get(path)?.[0] ?? (intro ? "video" : null);
+  const current = english ? document.body.dataset.helpTopic : (routes.get(path)?.[0] ?? (intro ? "video" : null));
   const header = document.querySelector(".site-bar");
   if (!header || !current || typeof HTMLDialogElement === "undefined" || !HTMLDialogElement.prototype.showModal) return;
 
   const launcher = document.createElement("button");
   launcher.className = "site-control site-help-button";
   launcher.type = "button";
-  launcher.setAttribute("aria-label", "Hilfe zu dieser Seite");
+  launcher.setAttribute("aria-label", t("Hilfe zu dieser Seite", "Help for this page"));
   launcher.setAttribute("aria-haspopup", "dialog");
-  launcher.title = "Hilfe zu dieser Seite";
+  launcher.title = t("Hilfe zu dieser Seite", "Help for this page");
   launcher.textContent = "?";
   header.append(launcher);
 
@@ -305,22 +325,22 @@ document.addEventListener("DOMContentLoaded", () => {
   dialog.setAttribute("aria-labelledby", "site-help-heading");
   dialog.innerHTML = `
     <div class="site-help-heading">
-      <h2 id="site-help-heading">Hilfe</h2>
-      <form method="dialog"><button class="site-control" aria-label="Schließen" title="Schließen">×</button></form>
+      <h2 id="site-help-heading">${t("Hilfe", "Help")}</h2>
+      <form method="dialog"><button class="site-control" aria-label="${t("Schließen", "Close")}" title="${t("Schließen", "Close")}">×</button></form>
     </div>
     <div class="site-help-scroll">
-      <h3 data-help-title>Hilfe</h3>
+      <h3 data-help-title>${t("Hilfe", "Help")}</h3>
       <div data-help-content aria-live="polite"></div>
       <div class="site-help-links">
-        <label for="site-help-topic">Andere Themen dieser Website</label>
+        <label for="site-help-topic">${t("Andere Themen dieser Website", "More topics on this website")}</label>
         <select id="site-help-topic"></select>
-        <a href="${overview}">Zur Hilfeübersicht</a>
+        <a href="${overview}">${t("Zur Hilfeübersicht", "Help overview")}</a>
       </div>
     </div>`;
   document.body.append(dialog);
 
   const topicLabels = new Map(Array.from(routes.values()));
-  topicLabels.set("video", "Vorstellungsvideos");
+  if (!english) topicLabels.set("video", "Vorstellungsvideos");
   const select = dialog.querySelector("select");
   for (const [key,label] of topicLabels) select.add(new Option(label, key));
   const heading = dialog.querySelector("[data-help-title]");
@@ -331,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let returnTo;
 
   function loadTopics() {
-    pending ??= fetch("/help-topics.json?v=2", { credentials: "same-origin" })
+    pending ??= fetch(t("/help-topics.json?v=3", "/en/help-topics.json?v=1"), { credentials: "same-origin" })
       .then(response => {
         if (!response.ok) throw new Error("Hilfe nicht verfügbar");
         return response.json();
@@ -346,21 +366,21 @@ document.addEventListener("DOMContentLoaded", () => {
   async function showTopic(key) {
     const attempt = ++revision;
     scroll.scrollTop = 0;
-    heading.textContent = "Hilfe: " + topicLabels.get(key);
-    body.textContent = "Hilfe wird geladen …";
+    heading.textContent = t("Hilfe: ", "Help: ") + topicLabels.get(key);
+    body.textContent = t("Hilfe wird geladen …", "Loading help…");
     try {
       const topics = await loadTopics();
       if (!dialog.open || attempt !== revision) return;
       const topic = Object.hasOwn(topics, key) ? topics[key] : null;
       if (!topic || !Array.isArray(topic.paragraphs)) throw new Error("Thema nicht verfügbar");
-      heading.textContent = "Hilfe: " + topic.title;
+      heading.textContent = t("Hilfe: ", "Help: ") + topic.title;
       body.replaceChildren(...topic.paragraphs.map(text => {
         const paragraph = document.createElement("p");
         paragraph.textContent = text;
         return paragraph;
       }));
     } catch {
-      if (dialog.open && attempt === revision) body.textContent = "Dieser Hilfetext konnte nicht geladen werden. Die Hilfeübersicht ist unten verlinkt.";
+      if (dialog.open && attempt === revision) body.textContent = t("Dieser Hilfetext konnte nicht geladen werden. Die Hilfeübersicht ist unten verlinkt.", "This topic could not load. Use the help overview below.");
     }
   }
 
