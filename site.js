@@ -112,6 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <dialog class="site-dialog" data-panel="settings" aria-labelledby="settings-heading">
       ${dialogHead("settings-heading", t("Einstellungen", "Settings"))}
       <div class="site-dialog-body">
+      <p><a class="site-control" href="/brettspiel4m3/spielerprofil.html?lang=${english ? "en" : "de"}" target="_blank" rel="noopener">${t("Mein Spielerprofil", "My player profile")}</a></p>
       <fieldset><legend>${t("Darstellung", "Appearance")}</legend>
         <label><input name="theme" type="radio" value="system"> System</label>
         <label><input name="theme" type="radio" value="light"> ${t("Hellmodus", "Light")}</label>

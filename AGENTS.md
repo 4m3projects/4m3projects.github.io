@@ -26,3 +26,7 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 ## Gemeinsame Spielstände
 
 - Bevor du in einem 4M3-Unterrepository Spielstände oder Sicherungsdateien einbaust, lies den [zentralen Speicherstandard](docs/4m3-projektstandard.md#6-gemeinsame-speicherverwaltung-für-spiele). Repositories auf derselben 4M3-Adresse teilen den Browserspeicher. Verwende die gemeinsame Ablage mit getrennten Repository- und Spielkürzeln und einem eigenen Adapter. Übernimm den Link in die `AGENTS.md` des neuen oder angebundenen Projekts; kopiere den Standard nicht in jedes Repository.
+
+## Gemeinsames 4M3-Spielerprofil
+
+- Die Hauptseite und alle angeschlossenen Spiel-Repositories verlinken in den Einstellungen auf denselben Editor. Bei Anpassungen und beim Anlegen eines Spiels zuerst den [Profilstandard](docs/4m3-projektstandard.md#7-gemeinsames-spielerprofil) lesen und aus der lokalen `AGENTS.md` darauf verweisen. Die Hauptseite legt keine separate Profilkopie an.
