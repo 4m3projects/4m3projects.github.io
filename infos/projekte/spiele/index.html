@@ -6,17 +6,38 @@
   <title>Spiele | 4M3</title>
   <meta name="description" content="Entdecke Vier4m3 und die Brettspielsammlung Brettspiel4M3. Spiel direkt im Browser, ohne Installation.">
   <link rel="stylesheet" href="/site.css?v=4m3-dialogs-1">
-  <script src="/site.js?v=4m3-dialogs-1"></script>
+  <script src="/site.js?v=game-settings-1"></script>
 <link rel="canonical" href="https://4m3projects.github.io/infos/projekte/spiele/">
   <link rel="alternate" hreflang="de" href="https://4m3projects.github.io/infos/projekte/spiele/">
   <link rel="alternate" hreflang="en" href="https://4m3projects.github.io/en/projects/games/">
   <link rel="alternate" hreflang="x-default" href="https://4m3projects.github.io/infos/projekte/spiele/">
+  <link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=inline-profile-1">
+  <script defer src="/spiele-assets/figuren/galerie.js?v=inline-profile-1"></script>
 </head>
 <body><div class="site-sticky"><header class="site-header"><div class="wrap site-bar"><a class="site-logo" href="/" aria-label="4M3-Startseite"><img src="/bilder/4m3-logo.png" alt="" width="756" height="671"></a><nav class="site-nav" aria-label="Hauptnavigation"><a href="/">Startseite</a><a href="/infos/projekte/" class="section-active">Projekte</a><a href="/infos/ueber-uns/">Über uns</a></nav><details class="site-language"><summary class="site-control" aria-label="Sprache · DE" title="Sprache"><span aria-hidden="true">🇩🇪</span><span>DE</span></summary><ul aria-label="Sprache"><li><a href="/infos/projekte/spiele/" lang="de" hreflang="de" aria-current="true"><span aria-hidden="true">🇩🇪</span> Deutsch</a></li><li><a href="/en/projects/games/" lang="en" hreflang="en"><span aria-hidden="true">🇬🇧</span> English</a></li></ul></details></div></header><div class="site-crumb-bar"><nav class="wrap crumbs" aria-label="Brotkrümelnavigation"><ol><li><a href="/">Startseite</a></li><li><a href="/infos/projekte/">Projekte</a></li><li><span aria-current="page">Spiele</span></li></ol></nav></div></div>
 <main class="wrap">
   <h1>Spiele</h1>
   <p class="lead intro">Spiel direkt im Browser. Du brauchst weder ein Konto noch eine Installation.</p>
-    <p>Wähle deinen Namen und deine Lieblingsfigur für die 4M3-Spiele auf diesem Gerät. <a class="go" href="/brettspiel4m3/spielerprofil.html?lang=de">Spielerprofil bearbeiten</a></p>
+
+  <section id="spielerprofil" class="inline-game-profile" aria-labelledby="spielprofil-heading">
+    <h2 id="spielprofil-heading">Spielerprofil</h2>
+    <p>Lege deinen Namen und deine Lieblingsfigur für die 4M3-Spiele in diesem Browser fest.</p>
+    <form id="inline-game-profile" hidden>
+      <label class="inline-profile-name" for="inline-profile-name">Spielername<input id="inline-profile-name" type="text" maxlength="26" autocomplete="off"></label>
+      <details id="inline-figure-picker">
+        <summary>Spielfigur auswählen</summary>
+        <div class="figure-filters" hidden>
+          <div class="figure-filter-group"><span class="figure-filter-label" id="figure-category-label">Kategorie</span><div class="figure-filter-options" id="figure-category" role="group" aria-labelledby="figure-category-label"></div></div>
+          <div class="figure-filter-group"><span class="figure-filter-label" id="figure-type-label">Figurentyp</span><div class="figure-filter-options" id="figure-type" role="group" aria-labelledby="figure-type-label"></div></div>
+        </div>
+        <p id="figure-status" role="status"></p>
+        <ul id="figure-list" class="figure-list"></ul>
+      </details>
+      <p class="inline-profile-preview"><img hidden id="inline-profile-preview" alt="" width="40" height="40"><span id="inline-profile-figure"></span></p>
+      <div class="inline-profile-actions"><button type="submit" class="site-control">Profil speichern</button><p id="inline-profile-status" role="status"></p></div>
+    </form>
+    <noscript><p>Aktiviere JavaScript, um dein Profil hier zu bearbeiten.</p></noscript>
+  </section>
   <section class="projects-section" aria-labelledby="spielliste">
     <h2 id="spielliste">Unsere Spiele</h2>
     <ul class="grid">

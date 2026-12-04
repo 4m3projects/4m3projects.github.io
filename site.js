@@ -112,7 +112,13 @@ document.addEventListener("DOMContentLoaded", () => {
     <dialog class="site-dialog" data-panel="settings" aria-labelledby="settings-heading">
       ${dialogHead("settings-heading", t("Einstellungen", "Settings"))}
       <div class="site-dialog-body">
-      <p><a class="site-control" href="/brettspiel4m3/spielerprofil.html?lang=${english ? "en" : "de"}" target="_blank" rel="noopener">${t("Mein Spielerprofil", "My player profile")}</a></p>
+      <fieldset><legend>${t("Spiele", "Games")}</legend>
+        <div class="site-actions">
+          <a class="site-control" data-inline-player-profile href="${t("/infos/projekte/spiele/", "/en/projects/games/")}#spielerprofil">${t("Mein Spielerprofil", "My player profile")}</a>
+          <a class="site-control" href="${t("/infos/projekte/spiele/figuren/", "/en/projects/games/characters/")}">${t("Spielfiguren", "Game characters")}</a>
+          <a class="site-control" href="/brettspiel4m3/?settings=storage&amp;lang=${english ? "en" : "de"}">${t("Speicherverwaltung", "Manage saved games")}</a>
+        </div>
+      </fieldset>
       <fieldset><legend>${t("Darstellung", "Appearance")}</legend>
         <label><input name="theme" type="radio" value="system"> System</label>
         <label><input name="theme" type="radio" value="light"> ${t("Hellmodus", "Light")}</label>
@@ -141,6 +147,12 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     </dialog>`;
   document.body.append(utility);
+  utility.querySelector("[data-inline-player-profile]").addEventListener("click", event => {
+    const target = document.getElementById("spielerprofil");
+    if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    utility.querySelector('[data-panel="settings"]').close();
+    requestAnimationFrame(() => target.querySelector("input")?.focus({preventScroll:true}));
+  });
   measure(utility.querySelector(".site-utilities"), "--site-utility-height");
   root.classList.add("has-site-utilities");
 
