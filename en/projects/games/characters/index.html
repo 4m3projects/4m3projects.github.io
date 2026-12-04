@@ -11,8 +11,8 @@
   <link rel="alternate" hreflang="x-default" href="https://4m3projects.github.io/infos/projekte/spiele/figuren/">
   <link rel="stylesheet" href="/site.css?v=4m3-dialogs-1">
   <script src="/site.js?v=game-settings-1"></script>
-<link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=inline-profile-1">
-<script defer src="/spiele-assets/figuren/galerie.js?v=all-types-1"></script>
+<link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=figure-preview-1">
+<script defer src="/spiele-assets/figuren/galerie.js?v=figure-preview-1"></script>
 </head>
 <body data-help-topic="games">
   <div class="site-sticky">
@@ -34,6 +34,17 @@
  <p id="figure-status" role="status"></p>
  <ul id="figure-list" class="figure-list"></ul>
  <noscript><p>Turn on JavaScript to browse the figures.</p></noscript>
+ <dialog id="figure-detail" class="site-dialog" aria-labelledby="figure-detail-title">
+  <header class="site-dialog-head">
+    <h2 id="figure-detail-title">Game character</h2>
+    <form method="dialog"><button class="site-control site-dialog-close" type="submit" aria-label="Close" title="Close">×</button></form>
+  </header>
+  <div class="site-dialog-body figure-detail-body">
+    <img id="figure-detail-image" width="320" height="320" alt="">
+    <button id="figure-detail-save" type="button" class="site-control">Save as my character</button>
+    <p id="figure-detail-status" role="status"></p>
+  </div>
+ </dialog>
 </main>
 <footer class="wrap"><a href="https://github.com/4m3projects?tab=repositories">Public repositories on GitHub</a></footer>
 </body>

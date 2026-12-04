@@ -29,6 +29,29 @@
       return {name:cleanName(data?.name),figure:typeof data?.figure === 'string' && /^[a-z0-9-]{1,60}$/.test(data.figure) ? data.figure : ''};
     } catch { return {name:'',figure:''}; }
   }
+  const detail = get('figure-detail');
+  const detailSave = get('figure-detail-save'), detailMessage = get('figure-detail-status');
+  let detailId = '';
+  function openFigure(id, trigger) {
+    const figure = catalog[id];
+    detailId = id;
+    const title = label([figure.de, figure.en]);
+    get('figure-detail-title').textContent = title;
+    const img = get('figure-detail-image');
+    img.src = base + figure.file;img.alt = title;
+    detailSave.disabled = readProfile().figure === id;
+    detailMessage.textContent = detailSave.disabled ? tr('Das ist deine aktuelle Spielfigur.','This is your current character.') : '';
+    openSiteDialog(detail, trigger);
+  }
+  detailSave?.addEventListener('click', () => {
+    if (!detail.open || !Object.hasOwn(catalog, detailId)) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({...readProfile(),figure:detailId}));
+      detailMessage.textContent = tr('Als deine Spielfigur gespeichert.','Saved as your character.');
+    } catch {
+      detailMessage.textContent = tr('Die Spielfigur konnte in diesem Browser nicht gespeichert werden.','This browser could not save your character.');
+    }
+  });
   function showSelected(){
     const figure = Object.hasOwn(catalog, selected) ? catalog[selected] : null;
     preview.hidden = !figure;
@@ -94,6 +117,12 @@
           choose.type = 'button';choose.dataset.figureChoice = id;
           choose.addEventListener('click', () => selectFigure(id));
           choose.append(img, title);card.append(choose);
+        } else if (detail) {
+          const open = document.createElement('button');
+          open.type = 'button';open.className = 'figure-detail-trigger';
+          open.setAttribute('aria-haspopup','dialog');
+          open.addEventListener('click', () => openFigure(id, open));
+          open.append(img, title);card.append(open);
         } else card.append(img, title);
         return card;
       }));
