@@ -11,8 +11,8 @@
   <link rel="alternate" hreflang="x-default" href="https://4m3projects.github.io/infos/projekte/spiele/figuren/">
   <link rel="stylesheet" href="/site.css?v=4m3-dialogs-1">
   <script src="/site.js?v=4m3-dialogs-1"></script>
-<link rel="stylesheet" href="/spiele-assets/figuren/galerie.css">
-<script defer src="/spiele-assets/figuren/galerie.js"></script>
+<link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=filter-buttons">
+<script defer src="/spiele-assets/figuren/galerie.js?v=filter-buttons"></script>
 </head>
 <body data-help-topic="games">
   <div class="site-sticky">
@@ -28,8 +28,8 @@
  <p class="lead intro">Explore the figures available in games that support the shared 4M3 catalogue.</p>
  <p>Choose your favourite for games that support figures, such as Schlag mich nicht. Vier4m3 keeps its own discs and balls. <a href="/brettspiel4m3/spielerprofil.html?lang=en">My player profile</a></p>
  <div class="figure-filters" hidden>
-  <label for="figure-category">Category<select id="figure-category"></select></label>
-  <label for="figure-type">Character type<select id="figure-type"></select></label>
+  <div class="figure-filter-group"><span class="figure-filter-label" id="figure-category-label">Category</span><div class="figure-filter-options" id="figure-category" role="group" aria-labelledby="figure-category-label"></div></div>
+  <div class="figure-filter-group"><span class="figure-filter-label" id="figure-type-label">Character type</span><div class="figure-filter-options" id="figure-type" role="group" aria-labelledby="figure-type-label"></div></div>
  </div>
  <p id="figure-status" role="status"></p>
  <ul id="figure-list" class="figure-list"></ul>
