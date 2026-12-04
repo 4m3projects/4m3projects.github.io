@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, follow">
+  <meta name="referrer" content="no-referrer">
+  <title>Datenschutzhinweis zu Game4M3 | 4M3</title>
+  <link rel="stylesheet" href="/site.css?v=4m3-dialogs-1">
+  <link rel="canonical" href="https://4m3projects.github.io/infos/projekte/spiele/datenschutz-game4m3/">
+  <link rel="alternate" hreflang="de" href="https://4m3projects.github.io/infos/projekte/spiele/datenschutz-game4m3/">
+  <link rel="alternate" hreflang="en" href="https://4m3projects.github.io/en/projects/games/game4m3-privacy/">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap site-bar">
+      <a class="site-logo" href="/" aria-label="4M3-Startseite"><img src="/bilder/4m3-logo.png" alt="" width="756" height="671"></a>
+      <a href="/en/projects/games/game4m3-privacy/" lang="en" hreflang="en">English</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <article class="profile">
+      <h1>Datenschutzhinweis zu Game4M3</h1>
+      <p class="lead"><strong>Vorabinformation:</strong> Der Spielserver ist noch nicht für die 4M3-Spiele freigeschaltet. Die folgende Beschreibung erklärt den geplanten Betrieb. Das Lesen dieser Seite verbindet dich nicht mit der Spiel-API.</p>
+
+      <h2>Wann verbinden wir dich mit dem Spielserver?</h2>
+      <p>Nur wenn du in einem unterstützten Spiel ausdrücklich eine Online-Partie startest oder ihr beitrittst. Ein Einladungslink öffnet zunächst die Spielseite mit einem kurzen Hinweis. Er verbindet dich noch nicht mit dem Spielserver. Lokales Spielen, Offline-Dateien sowie der bisherige Zugtausch per QR-Code oder Messenger brauchen Game4M3 nicht.</p>
+
+      <h2>Welche Daten werden übertragen?</h2>
+      <p>Der Browser tauscht über <strong>HTTPS mit JSON-Nachrichten</strong> kurze Zugcodes und nötige technische Startdaten mit <code>api.game4m3.net</code> aus. Der Server verwaltet dabei eine zufällige Spielnummer, feste Platznummern, gehashte Zugriffsschlüssel, die letzte Aktivität und Zustellbestätigungen. Die Browser verwalten den eigentlichen Spielstand und prüfen Spielzüge selbst.</p>
+      <p>Für Game4M3 brauchst du kein Konto. Die Anwendung soll keine Namen, E-Mail-Adressen, Spielerprofile, Chattexte oder vollständigen Spielstände übertragen oder speichern. Sie setzt keine Cookies und nutzt kein Tracking. Der Webserver verarbeitet beim Verbindungsaufbau technisch die IP-Adresse. HTTPS schützt den Transport; die Zugcodes sind auf dem Server nicht zusätzlich Ende-zu-Ende-verschlüsselt.</p>
+
+      <h2>Wann werden die Daten gelöscht?</h2>
+      <ul>
+        <li>Eine Nachricht wird gelöscht, sobald alle vorgesehenen Empfänger bestätigt haben, dass sie sie verarbeitet haben.</li>
+        <li>Wenn die Spielleitung die Partie beendet, wird der Raum gelöscht. Nach 24 Stunden ohne neuen Beitritt oder Zug läuft er automatisch ab. Bloßes Abrufen verlängert die Frist nicht. Ein regelmäßiger Serverjob entfernt abgelaufene Räume auch ohne weitere Spielzugriffe.</li>
+        <li>Technische Zugriffsprotokolle des Hosters und mögliche Sicherungskopien sind davon getrennt. Ihre Fristen sind nicht automatisch dieselben.</li>
+      </ul>
+
+      <h2>Hosting und Datenschutzkontakt</h2>
+      <p>Vor der Freischaltung ergänzen wir hier den Verantwortlichen mit Kontakt, die Rechtsgrundlagen, die beteiligten Hostinganbieter und die konkreten Fristen für Zugriffsprotokolle und Sicherungskopien. Außerdem informieren wir über die Datenschutzrechte und das Beschwerderecht. Diese Vorabinformation ist keine Einwilligungsabfrage.</p>
+    </article>
+    <p><a href="/infos/projekte/spiele/">Zur 4M3-Spieleübersicht</a></p>
+  </main>
+</body>
+</html>
