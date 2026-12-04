@@ -28,7 +28,8 @@
 
       <h2>Welche Daten werden übertragen?</h2>
       <p>Der Browser tauscht über <strong>HTTPS mit JSON-Nachrichten</strong> kurze Zugcodes und nötige technische Startdaten mit <code>api.game4m3.net</code> aus. Der Server verwaltet dabei eine zufällige Spielnummer, feste Platznummern, gehashte Zugriffsschlüssel, die letzte Aktivität und Zustellbestätigungen. Die Browser verwalten den eigentlichen Spielstand und prüfen Spielzüge selbst.</p>
-      <p>Für Game4M3 brauchst du kein Konto. Die Anwendung soll keine Namen, E-Mail-Adressen, Spielerprofile, Chattexte oder vollständigen Spielstände übertragen oder speichern. Sie setzt keine Cookies und nutzt kein Tracking. Der Webserver verarbeitet beim Verbindungsaufbau technisch die IP-Adresse. HTTPS schützt den Transport; die Zugcodes sind auf dem Server nicht zusätzlich Ende-zu-Ende-verschlüsselt.</p>
+      <p>Für Game4M3 brauchst du kein Konto. Der Dienst benötigt keine E-Mail-Adressen, Chattexte, Profildateien oder vollständigen Spielstände. Sie setzt keine Cookies und nutzt kein Tracking. Der Webserver verarbeitet beim Verbindungsaufbau technisch die IP-Adresse. HTTPS schützt den Transport; die Zugcodes sind auf dem Server nicht zusätzlich Ende-zu-Ende-verschlüsselt.</p>
+      <p>Bei neuen Online-Partien in „Schlag mich nicht“ teilen die Geräte den Anzeigenamen und die Kennung der gewählten Spielfigur mit den Mitspielenden. Der Browser verschlüsselt diese Angaben vor dem Versand. Die Spiel-API leitet nur die verschlüsselte Nachricht weiter und löscht sie nach Bestätigung durch alle vorgesehenen Empfänger oder spätestens mit der Spielrunde. Der separate Schlüssel befindet sich im Einladungslink bzw. QR-Code, nicht in der Anfrage an die Spiel-API. Teile die Einladung nur mit deinen Mitspielenden. Bilder werden nicht über die Spiel-API übertragen.</p>
 
       <h2>Wann werden die Daten gelöscht?</h2>
       <ul>
