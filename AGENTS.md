@@ -22,3 +22,7 @@
 ## Sprachen auf der Hauptseite
 
 Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für übersetzte Seiten gegenseitige Sprachlinks und hreflang nach. Pflege Bedienelemente und Hilfetexte passend zur gewählten Sprache. Zeige keine nicht verfügbaren Kanal-, Video- oder Projektangebote als englische Version. Siehe [Sprachen auf der 4M3-Hauptseite](docs/sprachen.md).
+
+## Gemeinsame Spielstände
+
+- Bevor du in einem 4M3-Unterrepository Spielstände oder Sicherungsdateien einbaust, lies den [zentralen Speicherstandard](docs/4m3-projektstandard.md#6-gemeinsame-speicherverwaltung-für-spiele). Repositories auf derselben 4M3-Adresse teilen den Browserspeicher. Verwende die gemeinsame Ablage mit getrennten Repository- und Spielkürzeln und einem eigenen Adapter. Übernimm den Link in die `AGENTS.md` des neuen oder angebundenen Projekts; kopiere den Standard nicht in jedes Repository.
