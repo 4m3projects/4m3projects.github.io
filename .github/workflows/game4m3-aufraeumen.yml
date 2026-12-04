@@ -1,0 +1,16 @@
+name: Game4M3 aufräumen
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  aufraeumen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Abgelaufene Partien entfernen
+        run: curl -fsS --max-time 30 https://api.game4m3.net/
