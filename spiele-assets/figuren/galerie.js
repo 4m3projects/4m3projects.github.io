@@ -29,6 +29,8 @@
       return {name:cleanName(data?.name),figure:typeof data?.figure === 'string' && /^[a-z0-9-]{1,60}$/.test(data.figure) ? data.figure : ''};
     } catch { return {name:'',figure:''}; }
   }
+  // Reuse the public team portraits in the dialog; grid and game assets stay small.
+  const teamDetails = new Set(['jens', 'isa', 'kai', 'andy', 'kater']);
   const detail = get('figure-detail');
   const detailSave = get('figure-detail-save'), detailMessage = get('figure-detail-status');
   let detailId = '';
@@ -38,7 +40,14 @@
     const title = label([figure.de, figure.en]);
     get('figure-detail-title').textContent = title;
     const img = get('figure-detail-image');
-    img.src = base + figure.file;img.alt = title;
+    const thumbnail = base + figure.file;
+    const large = figure.category === 'team' && teamDetails.has(id) ? '/bilder/team/' + id + '-512.webp' : thumbnail;
+    img.onerror = large === thumbnail ? null : () => {
+      if (img.getAttribute('src') !== large) return;
+      img.onerror = null;
+      img.src = thumbnail;
+    };
+    img.src = large;img.alt = title;
     detailSave.hidden = readProfile().figure === id;
     detailMessage.textContent = detailSave.hidden ? tr('Das ist deine aktuelle Spielfigur.','This is your current character.') : '';
     openSiteDialog(detail, trigger);
