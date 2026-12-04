@@ -30,3 +30,7 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 ## Gemeinsames 4M3-Spielerprofil
 
 - Die Hauptseite und alle angeschlossenen Spiel-Repositories verlinken in den Einstellungen auf denselben Editor. Bei Anpassungen und beim Anlegen eines Spiels zuerst den [Profilstandard](docs/4m3-projektstandard.md#7-gemeinsames-spielerprofil) lesen und aus der lokalen `AGENTS.md` darauf verweisen. Die Hauptseite legt keine separate Profilkopie an.
+
+## Gemeinsame Spielfiguren
+
+- Figurenkatalog und Bilder nur unter `spiele-assets/figuren/` pflegen. Neue Spiele verweisen auf den [Figurenstandard](docs/4m3-projektstandard.md#8-gemeinsame-spielfiguren).
