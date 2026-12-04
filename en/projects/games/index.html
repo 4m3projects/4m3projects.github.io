@@ -10,9 +10,10 @@
   <link rel="alternate" hreflang="en" href="https://4m3projects.github.io/en/projects/games/">
   <link rel="alternate" hreflang="x-default" href="https://4m3projects.github.io/infos/projekte/spiele/">
   <link rel="stylesheet" href="/site.css?v=4m3-dialogs-1">
-  <script src="/site.js?v=game-settings-1"></script>
-  <link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=inline-profile-1">
+  <script src="/site.js?v=local-players-1"></script>
+  <link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=local-players-1">
   <script defer src="/spiele-assets/figuren/galerie.js?v=all-types-1"></script>
+  <script defer src="/spiele-assets/lokale-spieler.js?v=1"></script>
 </head>
 <body data-help-topic="games">
   <div class="site-sticky">
@@ -45,6 +46,23 @@
       <div class="inline-profile-actions"><button type="submit" class="site-control">Save profile</button><p id="inline-profile-status" role="status"></p></div>
     </form>
     <noscript><p>Enable JavaScript to edit your profile here.</p></noscript>
+  </section>
+  <section id="lokale-spieler" class="inline-game-profile local-player-defaults" aria-labelledby="local-players-heading">
+    <h2 id="local-players-heading">Local player defaults</h2>
+    <p>Save names for new games played on the same device. If Player 1 has no name here, supported games use your player profile.</p>
+    <form id="local-player-form" hidden>
+      <div class="local-player-fields" data-local-player-primary></div>
+      <details class="local-player-more">
+        <summary>Players 3 to 8</summary>
+        <div class="local-player-fields" data-local-player-more></div>
+      </details>
+      <div class="inline-profile-actions">
+        <button type="submit" class="site-control">Save defaults</button>
+        <p data-local-player-status role="status"></p>
+      </div>
+    </form>
+    <p class="local-player-storage-note">These defaults apply to supported 4M3 games in this browser only. Downloaded HTML files may use separate storage.</p>
+    <noscript><p>Enable JavaScript to edit local player defaults.</p></noscript>
   </section>
   <p class="figure-gallery-link"><a class="site-control" href="/en/projects/games/characters/">Game characters</a></p>
   <section class="projects-section" aria-labelledby="game-list">

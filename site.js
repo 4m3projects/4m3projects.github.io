@@ -115,6 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <fieldset><legend>${t("Spiele", "Games")}</legend>
         <div class="site-actions">
           <a class="site-control" data-inline-player-profile href="${t("/infos/projekte/spiele/", "/en/projects/games/")}#spielerprofil">${t("Mein Spielerprofil", "My player profile")}</a>
+          <a class="site-control" data-inline-player-profile href="${t("/infos/projekte/spiele/", "/en/projects/games/")}#lokale-spieler">${t("Vorgaben für lokale Spieler", "Local player defaults")}</a>
           <a class="site-control" href="${t("/infos/projekte/spiele/figuren/", "/en/projects/games/characters/")}">${t("Spielfiguren", "Game characters")}</a>
           <a class="site-control" href="/brettspiel4m3/?settings=storage&amp;lang=${english ? "en" : "de"}">${t("Speicherverwaltung", "Manage saved games")}</a>
         </div>
@@ -147,12 +148,14 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     </dialog>`;
   document.body.append(utility);
-  utility.querySelector("[data-inline-player-profile]").addEventListener("click", event => {
-    const target = document.getElementById("spielerprofil");
+  utility.querySelectorAll("[data-inline-player-profile]").forEach(link => link.addEventListener("click", event => {
+    const url = new URL(link.href);
+    if (url.pathname !== location.pathname.replace(/\/index\.html$/, "/")) return;
+    const target = document.getElementById(url.hash.slice(1));
     if (!target || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     utility.querySelector('[data-panel="settings"]').close();
     requestAnimationFrame(() => target.querySelector("input")?.focus({preventScroll:true}));
-  });
+  }));
   measure(utility.querySelector(".site-utilities"), "--site-utility-height");
   root.classList.add("has-site-utilities");
 

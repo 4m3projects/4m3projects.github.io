@@ -6,13 +6,14 @@
   <title>Spiele | 4M3</title>
   <meta name="description" content="Entdecke Vier4m3 und die Brettspielsammlung Brettspiel4M3. Spiel direkt im Browser, ohne Installation.">
   <link rel="stylesheet" href="/site.css?v=4m3-dialogs-1">
-  <script src="/site.js?v=game-settings-1"></script>
+  <script src="/site.js?v=local-players-1"></script>
 <link rel="canonical" href="https://4m3projects.github.io/infos/projekte/spiele/">
   <link rel="alternate" hreflang="de" href="https://4m3projects.github.io/infos/projekte/spiele/">
   <link rel="alternate" hreflang="en" href="https://4m3projects.github.io/en/projects/games/">
   <link rel="alternate" hreflang="x-default" href="https://4m3projects.github.io/infos/projekte/spiele/">
-  <link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=inline-profile-1">
+  <link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=local-players-1">
   <script defer src="/spiele-assets/figuren/galerie.js?v=all-types-1"></script>
+  <script defer src="/spiele-assets/lokale-spieler.js?v=1"></script>
 </head>
 <body><div class="site-sticky"><header class="site-header"><div class="wrap site-bar"><a class="site-logo" href="/" aria-label="4M3-Startseite"><img src="/bilder/4m3-logo.png" alt="" width="756" height="671"></a><nav class="site-nav" aria-label="Hauptnavigation"><a href="/">Startseite</a><a href="/infos/projekte/" class="section-active">Projekte</a><a href="/infos/ueber-uns/">Über uns</a></nav><details class="site-language"><summary class="site-control" aria-label="Sprache · DE" title="Sprache"><span aria-hidden="true">🇩🇪</span><span>DE</span></summary><ul aria-label="Sprache"><li><a href="/infos/projekte/spiele/" lang="de" hreflang="de" aria-current="true"><span aria-hidden="true">🇩🇪</span> Deutsch</a></li><li><a href="/en/projects/games/" lang="en" hreflang="en"><span aria-hidden="true">🇬🇧</span> English</a></li></ul></details></div></header><div class="site-crumb-bar"><nav class="wrap crumbs" aria-label="Brotkrümelnavigation"><ol><li><a href="/">Startseite</a></li><li><a href="/infos/projekte/">Projekte</a></li><li><span aria-current="page">Spiele</span></li></ol></nav></div></div>
 <main class="wrap">
@@ -37,6 +38,23 @@
       <div class="inline-profile-actions"><button type="submit" class="site-control">Profil speichern</button><p id="inline-profile-status" role="status"></p></div>
     </form>
     <noscript><p>Aktiviere JavaScript, um dein Profil hier zu bearbeiten.</p></noscript>
+  </section>
+  <section id="lokale-spieler" class="inline-game-profile local-player-defaults" aria-labelledby="local-players-heading">
+    <h2 id="local-players-heading">Vorgaben für lokale Spieler</h2>
+    <p>Speichere Namen für neue Runden am selben Gerät. Ohne Namen für Spieler 1 verwenden unterstützte Spiele dein persönliches Spielerprofil.</p>
+    <form id="local-player-form" hidden>
+      <div class="local-player-fields" data-local-player-primary></div>
+      <details class="local-player-more">
+        <summary>Spieler 3 bis 8</summary>
+        <div class="local-player-fields" data-local-player-more></div>
+      </details>
+      <div class="inline-profile-actions">
+        <button type="submit" class="site-control">Vorgaben speichern</button>
+        <p data-local-player-status role="status"></p>
+      </div>
+    </form>
+    <p class="local-player-storage-note">Die Vorgaben gelten nur in diesem Browser und in angeschlossenen 4M3-Spielen. Heruntergeladene HTML-Dateien können einen eigenen Speicher haben.</p>
+    <noscript><p>Aktiviere JavaScript, um die Vorgaben zu bearbeiten.</p></noscript>
   </section>
   <p class="figure-gallery-link"><a class="site-control" href="/infos/projekte/spiele/figuren/">Spielfiguren</a></p>
   <section class="projects-section" aria-labelledby="spielliste">
