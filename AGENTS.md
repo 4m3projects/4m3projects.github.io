@@ -42,3 +42,7 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 ## Lokale Mitspielerprofile
 
 - Für wiederverwendbare Profile mit eigenem Namen und eigener Figur den [gemeinsamen Profilstandard](docs/4m3-projektstandard.md#10-lokale-mitspielerprofile) lesen und aus den KI-Anweisungen jedes Spiels verlinken. Diese Profile sind getrennt von persönlichen Profilen und von Platzvorgaben. Der Editor bleibt auf der Spieleübersicht; Spiele lesen Profile nur bei der Einrichtung und verändern sie nicht.
+
+## Online-Partien über Game4M3
+
+- Vor jeder Game4M3-Anbindung den [zentralen Spiel- und Prüfstandard](docs/game4m3-spielintegration.md) und die [Vorgaben für Datenschutzhinweis und Startdialog](docs/game4m3-datenschutz.md) lesen. Repositories der Spiele verlinken diese Vorgaben aus ihrer eigenen `AGENTS.md`. Nur die öffentliche Schnittstelle dokumentieren; Servercode, interne Einstellungen und Zugangsdaten bleiben privat.
