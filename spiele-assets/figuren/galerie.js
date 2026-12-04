@@ -39,14 +39,16 @@
     get('figure-detail-title').textContent = title;
     const img = get('figure-detail-image');
     img.src = base + figure.file;img.alt = title;
-    detailSave.disabled = readProfile().figure === id;
-    detailMessage.textContent = detailSave.disabled ? tr('Das ist deine aktuelle Spielfigur.','This is your current character.') : '';
+    detailSave.hidden = readProfile().figure === id;
+    detailMessage.textContent = detailSave.hidden ? tr('Das ist deine aktuelle Spielfigur.','This is your current character.') : '';
     openSiteDialog(detail, trigger);
   }
   detailSave?.addEventListener('click', () => {
     if (!detail.open || !Object.hasOwn(catalog, detailId)) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify({...readProfile(),figure:detailId}));
+      detailSave.hidden = true;
+      detail.querySelector('.site-dialog-close').focus({preventScroll:true});
       detailMessage.textContent = tr('Als deine Spielfigur gespeichert.','Saved as your character.');
     } catch {
       detailMessage.textContent = tr('Die Spielfigur konnte in diesem Browser nicht gespeichert werden.','This browser could not save your character.');
