@@ -1,6 +1,11 @@
-.figure-filters:not([hidden]){display:flex;flex-wrap:wrap;gap:.75rem}
-.figure-filters label{display:grid;gap:.25rem;flex:0 1 11rem}
-.figure-filters select{font:inherit;color:inherit;background:var(--surface,Canvas);min-height:44px;border:1px solid currentColor;border-radius:.5rem;padding:0 .45rem}
+.figure-filters:not([hidden]){display:grid;gap:.55rem}
+.figure-filter-group{display:grid;min-width:0;gap:.22rem}
+.figure-filter-label{font-size:.82rem;font-weight:700}
+.figure-filter-options{display:flex;flex-wrap:wrap;gap:.26rem}
+.figure-filter-options button{display:inline-flex;align-items:center;justify-content:center;gap:.24rem;min-height:44px;min-width:44px;padding:.2rem .52rem;font:inherit;font-size:.82rem;font-weight:650;line-height:1.2;color:inherit;background:transparent;border:1px solid var(--line);border-radius:.5rem;cursor:pointer}
+.figure-filter-options button svg{flex:none}
+.figure-filter-options button[aria-pressed=true]{color:var(--ink);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.figure-filter-options button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 .figure-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8rem),1fr));gap:.6rem;list-style:none;padding:0;margin:0 0 2rem}
 .figure-list li{display:grid;justify-items:center;align-content:start;gap:.35rem;text-align:center;padding:.65rem .25rem;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:.7rem;overflow-wrap:anywhere}
 .figure-list img{object-fit:contain}
