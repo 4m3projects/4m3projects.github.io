@@ -10,10 +10,11 @@
   <link rel="alternate" hreflang="en" href="https://4m3projects.github.io/en/projects/games/">
   <link rel="alternate" hreflang="x-default" href="https://4m3projects.github.io/infos/projekte/spiele/">
   <link rel="stylesheet" href="/site.css?v=4m3-dialogs-1">
-  <script src="/site.js?v=local-players-1"></script>
-  <link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=local-players-1">
+  <script src="/site.js?v=local-profiles-1"></script>
+  <link rel="stylesheet" href="/spiele-assets/figuren/galerie.css?v=local-profiles-1">
   <script defer src="/spiele-assets/figuren/galerie.js?v=all-types-1"></script>
   <script defer src="/spiele-assets/lokale-spieler.js?v=1"></script>
+  <script defer src="/spiele-assets/lokale-spielerprofile.js?v=1"></script>
 </head>
 <body data-help-topic="games">
   <div class="site-sticky">
@@ -48,7 +49,37 @@
     <noscript><p>Enable JavaScript to edit your profile here.</p></noscript>
   </section>
   <section id="lokale-spieler" class="inline-game-profile local-player-defaults" aria-labelledby="local-players-heading">
-    <h2 id="local-players-heading">Local player defaults</h2>
+    <h2 id="local-players-heading">Local player profiles</h2>
+    <p>Create profiles for people you play with, each with a name and an optional character. In supported games you can select them for new games played on the same device.</p>
+    <div data-local-profiles hidden>
+      <p class="local-profiles-order">This order suggests seats for new local games. Use ↑ and ↓ to move any profile, including your own.</p>
+      <p data-local-profiles-empty></p>
+      <ul class="local-profiles-list" data-local-profiles-list></ul>
+      <button type="button" class="site-control" data-add-local-profile>Add profile</button>
+      <form id="local-profiles-form" hidden>
+        <label class="inline-profile-name">Player name<input name="name" type="text" maxlength="26" autocomplete="off" required></label>
+        <p class="inline-profile-preview"><img hidden data-local-figure-preview alt="" width="40" height="40"><span data-local-figure-label></span></p>
+        <details data-local-figure-picker>
+          <summary>Choose a character</summary>
+          <label class="inline-profile-name">Search for characters<input type="search" data-local-figure-search autocomplete="off"></label>
+          <p data-local-figure-status role="status"></p>
+          <ul class="figure-list" data-local-figure-list></ul>
+        </details>
+        <div class="inline-profile-actions">
+          <button type="submit" class="site-control">Save profile</button>
+          <button type="button" class="site-control" data-cancel-local-profile>Cancel</button>
+          <button type="button" class="site-control" data-delete-local-profile hidden>Delete profile</button>
+        </div>
+        <div class="local-profile-confirm" data-local-profile-confirm hidden>
+          <p>Delete this profile?</p>
+          <button type="button" class="site-control" data-confirm-local-profile-delete>Confirm deletion</button>
+          <button type="button" class="site-control" data-cancel-local-profile-delete>Keep profile</button>
+        </div>
+      </form>
+      <p class="local-profiles-status" data-local-profiles-status role="status"></p>
+    </div>
+    <details class="local-player-legacy">
+      <summary>Fixed seat defaults</summary>
     <p>Save names for new games played on the same device. If Player 1 has no name here, supported games use your player profile.</p>
     <form id="local-player-form" hidden>
       <div class="local-player-fields" data-local-player-primary></div>
@@ -61,8 +92,9 @@
         <p data-local-player-status role="status"></p>
       </div>
     </form>
-    <p class="local-player-storage-note">These defaults apply to supported 4M3 games in this browser only. Downloaded HTML files may use separate storage.</p>
-    <noscript><p>Enable JavaScript to edit local player defaults.</p></noscript>
+    </details>
+    <p class="local-player-storage-note">Profiles stay in this browser. Downloaded HTML files may use separate storage.</p>
+    <noscript><p>Enable JavaScript to edit profiles and seat defaults.</p></noscript>
   </section>
   <p class="figure-gallery-link"><a class="site-control" href="/en/projects/games/characters/">Game characters</a></p>
   <section class="projects-section" aria-labelledby="game-list">

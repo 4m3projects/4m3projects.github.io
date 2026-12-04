@@ -38,3 +38,7 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 ## Vorgaben für lokale Spieler
 
 - Für neue lokale Runden den [gemeinsamen Standard für Spielervorgaben](docs/4m3-projektstandard.md#9-vorgaben-für-lokale-spieler) lesen und aus den KI-Anweisungen jedes Spiels verlinken. Der Editor bleibt auf der Spieleübersicht neben dem getrennten persönlichen Spielerprofil. Nie Namen aus Computer-, Mehrgeräte-, Einladungs- oder fortgesetzten Partien als lokale Vorgaben speichern.
+
+## Lokale Mitspielerprofile
+
+- Für wiederverwendbare Profile mit eigenem Namen und eigener Figur den [gemeinsamen Profilstandard](docs/4m3-projektstandard.md#10-lokale-mitspielerprofile) lesen und aus den KI-Anweisungen jedes Spiels verlinken. Diese Profile sind getrennt von persönlichen Profilen und von Platzvorgaben. Der Editor bleibt auf der Spieleübersicht; Spiele lesen Profile nur bei der Einrichtung und verändern sie nicht.
