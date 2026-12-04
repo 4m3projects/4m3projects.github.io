@@ -32,3 +32,11 @@
 .figure-detail-body{display:grid;justify-items:center;gap:.75rem;text-align:center}
 .figure-detail-body img{display:block;width:min(100%,320px);height:auto;max-height:48dvh;object-fit:contain}
 .figure-detail-body p{margin:0}
+
+.local-player-defaults{margin-block-start:-.45rem}
+.local-player-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.55rem .85rem}
+.local-player-fields .inline-profile-name{max-width:none;min-width:0}
+.local-player-more>summary{width:fit-content;min-height:44px;padding:.65rem .25rem .4rem;cursor:pointer;color:var(--accent);font-weight:650}
+.local-player-more[open]>.local-player-fields{margin-block-end:.45rem}
+.local-player-storage-note{font-size:.875rem;margin-block:.6rem 0}
+[data-local-player-status]:empty{display:none}

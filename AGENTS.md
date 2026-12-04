@@ -34,3 +34,7 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 ## Gemeinsame Spielfiguren
 
 - Figurenkatalog und Bilder nur unter `spiele-assets/figuren/` pflegen. Neue Spiele verweisen auf den [Figurenstandard](docs/4m3-projektstandard.md#8-gemeinsame-spielfiguren).
+
+## Vorgaben für lokale Spieler
+
+- Für neue lokale Runden den [gemeinsamen Standard für Spielervorgaben](docs/4m3-projektstandard.md#9-vorgaben-für-lokale-spieler) lesen und aus den KI-Anweisungen jedes Spiels verlinken. Der Editor bleibt auf der Spieleübersicht neben dem getrennten persönlichen Spielerprofil. Nie Namen aus Computer-, Mehrgeräte-, Einladungs- oder fortgesetzten Partien als lokale Vorgaben speichern.
