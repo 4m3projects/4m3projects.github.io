@@ -110,7 +110,7 @@
       for (const [key, name] of entries) {
         const button = document.createElement('button');
         button.type = 'button';button.textContent = label(name);
-        if (useIcons) button.insertAdjacentHTML('afterbegin', figureTypeIcon(key));
+        if (useIcons && key) button.insertAdjacentHTML('afterbegin', figureTypeIcon(key));
         button.dataset.filter = key;
         button.addEventListener('click', () => {
           if (useIcons) {
@@ -128,7 +128,7 @@
       }
     };
     makeButtons(category, [['', ['Alle Kategorien','All categories']], ...Object.entries(groups)], false);
-    makeButtons(type, Object.entries(types), true);
+    makeButtons(type, [['', ['Alle','All']], ...Object.entries(types)], true);
     sync();
     category.closest('.figure-filters').hidden = false;
     draw();ready = true;
