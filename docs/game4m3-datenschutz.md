@@ -10,7 +10,7 @@
 
 Für Start und Beitritt denselben 4M3-Dialog mit festem X, Abbrechen, Fokusführung und separatem Link zum Datenschutzhinweis verwenden. Vorschlag:
 
-> Bei einer Online-Partie tauschen die Geräte Zugcodes über den Game4M3-Server aus. Du brauchst kein Konto. Ohne Game4M3 kannst du weiterhin lokal oder per QR-Code/Messenger spielen, soweit das Spiel diese Optionen anbietet.
+> Bei einer Online-Partie tauschen die Geräte Zugcodes oder im Hamsterrennen Spielzwischenstände und Ergebnisse über den Game4M3-Server aus. Du brauchst kein Konto. Ohne Game4M3 kannst du weiterhin lokal oder per QR-Code/Messenger spielen, soweit das Spiel diese Optionen anbietet.
 
 Schaltflächen „Online spielen“ bzw. „Online beitreten“ und „Abbrechen“. Erst die Bestätigung löst die Verbindung aus. Das ist eine bewusste Auswahl des Spielmodus, keine pauschale datenschutzrechtliche Einwilligung. Eine tatsächlich auf Einwilligung gestützte, separate Verarbeitung braucht eine eigene Einwilligung und darf nicht stillschweigend über diese Schaltfläche eingeführt werden.
 

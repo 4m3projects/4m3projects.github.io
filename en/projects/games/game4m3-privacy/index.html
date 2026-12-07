@@ -21,7 +21,7 @@
   <main class="wrap">
     <article class="profile">
       <h1>Game4M3 privacy notice</h1>
-      <p class="lead">Game4M3 connects online matches in Chess, Schlag mich nicht and Vier4m3. Reading this page does not connect you to the game API.</p>
+      <p class="lead">Game4M3 connects online matches in Chess, Schlag mich nicht, Vier4m3 and Hamsterrennen. Reading this page does not connect you to the game API.</p>
 
       <h2>When do we connect you to the game server?</h2>
       <p>Only when you choose to start or join an online match in a supported game. An invitation opens the game page with a short notice first; it does not connect you to the game server. Local games, downloaded offline files, and the existing option to exchange moves by QR code or messenger do not require Game4M3.</p>
@@ -30,7 +30,9 @@
       <p>Your browser sends short move codes and essential setup data to <code>api.game4m3.net</code> in <strong>JSON messages over HTTPS</strong>. The server manages a random match number, fixed seat numbers, hashed access keys, the last activity time and delivery acknowledgments. Browsers manage the game state and verify moves themselves.</p>
       <p>In new chess matches, the other player also receives your chosen coach level. Both players can see on which turn the coach was used and whether its suggestion was played. Unplayed suggestions and position evaluations are not transmitted.</p>
       <p>Game4M3 does not require an account. The service does not require email addresses, chat messages, profile files or complete game states. The app does not set cookies or track users. The web server processes your IP address to establish the connection. HTTPS protects messages in transit; they are not separately end-to-end encrypted on the server.</p>
-      <p>In new online matches of Chess, Schlag mich nicht and Vier4m3, devices share the display name and the chosen piece’s identifier with the other players. The browser encrypts this information before sending. The game API relays only the encrypted message and deletes it once all intended recipients have acknowledged it, or when the match is deleted. The separate key is part of the invitation link or QR code, not the request to the game API. Share the invitation only with your fellow players. Images are not sent through the game API.</p>
+      <p>In new online matches of Chess, Schlag mich nicht, Vier4m3 and Hamsterrennen, devices share the display name and the chosen piece’s identifier with the other players. The browser encrypts this information before sending. The game API relays only the encrypted message and deletes it once all intended recipients have acknowledged it, or when the match is deleted. The separate key is part of the invitation link or QR code, not the request to the game API. Share the invitation only with your fellow players. Images are not sent through the game API.</p>
+
+      <p>In Hamsterrennen, the game sends course rules, a shared starting time, occasional position and movement updates, and the final distance, time, points and finish status. It does not send controls, care data, personal bests or race history.</p>
 
       <h2>When is data deleted?</h2>
       <ul>
