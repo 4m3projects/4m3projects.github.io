@@ -50,3 +50,6 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 ## Online-Partien über Game4M3
 
 - Vor jeder Game4M3-Anbindung den [zentralen Spiel- und Prüfstandard](docs/game4m3-spielintegration.md) und die [Vorgaben für Datenschutzhinweis und Startdialog](docs/game4m3-datenschutz.md) lesen. Repositories der Spiele verlinken diese Vorgaben aus ihrer eigenen `AGENTS.md`. Nur die öffentliche Schnittstelle dokumentieren; Servercode, interne Einstellungen und Zugangsdaten bleiben privat.
+
+## Geteilte Links
+- Für alle öffentlichen Spiele und Tools gilt der [Open-Graph-Standard](docs/4m3-projektstandard.md#12-vorschaubilder-beim-teilen). Neue Seiten und Weiterleitungen gleich mit einer passenden Vorschau ausstatten.
