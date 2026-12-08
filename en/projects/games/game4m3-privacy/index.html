@@ -34,6 +34,8 @@
 
       <p>Depending on the game, shared rules, start time, position, movement or progress updates, and results such as time, points or finish status may be transmitted. Raw control inputs, personal bests, care values and private history are not sent as part of these updates.</p>
 
+      <h2>Direct connections in two-player races</h2>
+      <p>When a game offers a direct connection, the browsers in a two-player race try to exchange live position updates directly via WebRTC. The other player’s device may learn technical network addresses. Game4M3 coordinates the connection using encrypted messages. No additional public STUN or TURN service, camera, or microphone is used. Without a direct connection, the race continues over Game4M3. The direct position feed is not shared with spectators.</p>
       <h2>Spectating in online matches</h2>
       <p>Where spectating is available, the host can share a separate spectator link or QR code. Spectators only connect after confirming. They do not need an account, do not take a player seat and cannot send moves. The view shows the game state and result using colors or seat numbers, but no player names or profile pictures. Training information remains visible only to players. Depending on the game, the display may be slightly delayed. Private care and history data are not displayed.</p>
       <p>The latest spectator position is encrypted; the key is only in the spectator link. The service may retain match messages with the match for spectators to retrieve. Spectator access and the stored position expire with the match. Until then, anyone with the link can watch; individual links cannot be revoked.</p>
