@@ -53,3 +53,7 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 
 ## Geteilte Links
 - Für alle öffentlichen Spiele und Tools gilt der [Open-Graph-Standard](docs/4m3-projektstandard.md#12-vorschaubilder-beim-teilen). Neue Seiten und Weiterleitungen gleich mit einer passenden Vorschau ausstatten.
+
+## Mobiles Spiellayout
+
+Für Gestaltung und Abnahme gilt ergänzend der [Standard für Handys im Hoch- und Querformat](docs/4m3-projektstandard.md#handy-im-hochformat-und-querformat). Änderungen erst nach dem mobilen Spieltest freigeben.
