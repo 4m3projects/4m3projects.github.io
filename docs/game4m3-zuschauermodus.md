@@ -4,9 +4,9 @@ Dieses Dokument trennt den live verfügbaren Stand von geplanten Erweiterungen. 
 
 ## Veröffentlichter Stand
 
-- **Schlag mich nicht:** Der Zuschauermodus ist [live](https://github.com/4m3projects/brettspiel4m3/pull/71). Die Spielleitung kann „Zuschauen erlauben“ und einen separaten Link oder QR-Code teilen. Zuschauer sehen das Spiel ohne Spielernamen oder Profilbilder und belegen keinen Platz.
-- **Schach, Vier4m3 und Hamsterrennen:** Der Zuschauermodus ist dort noch nicht freigeschaltet. Der vorzeitige Start ist eine separate Funktion: In Schlag mich nicht und Vier4m3 kann die Spielleitung ab zwei besetzten Plätzen starten; Hamsterrennen wartet weiterhin auf die eingestellte Teilnehmerzahl.
-- **Linkgültigkeit in Relay v2:** Ein ausgestellter Zuschauerlink kann während der laufenden Partie nicht einzeln widerrufen oder ersetzt werden. Er gilt bis Spielende, Abbruch oder Ablauf. Weitere Spiele dürfen einen Widerruf nur anbieten, wenn die Schnittstelle ihn tatsächlich unterstützt.
+- **Schlag mich nicht, Schach, Vier4m3 und Hamsterrennen:** Über die Einladungen der Online-Partie kann die Spielleitung „Zuschauen erlauben“ und einen separaten Link oder QR-Code teilen. Zuschauer sehen einen reduzierten Spielstand und das Ergebnis, ohne Namen oder Profilbilder. Bei Hamsterrennen wird der Verlauf in kurzen Abständen übertragen, nicht in Echtzeit pro Bild. Bereits bestehende ältere Schachpartien ohne verschlüsselten Nachrichtenkanal bleiben ohne Zuschaueroption.
+- **Vorzeitiger Start:** In Schlag mich nicht, Vier4m3 und Hamsterrennen kann die Spielleitung ab zwei besetzten Plätzen früher starten. Bei Schach müssen beide Plätze besetzt sein.
+- **Linkgültigkeit:** Ein ausgestellter Zuschauerlink kann während der laufenden Partie nicht einzeln widerrufen oder ersetzt werden. Er gilt bis Spielende, Abbruch oder Ablauf. Weitere Spiele dürfen einen Widerruf nur anbieten, wenn die Schnittstelle ihn tatsächlich unterstützt.
 
 ## Ablauf
 
