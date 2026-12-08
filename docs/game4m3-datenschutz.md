@@ -4,7 +4,7 @@
 
 - Deutsch: `/infos/projekte/spiele/datenschutz-game4m3/`
 - Englisch: `/en/projects/games/game4m3-privacy/`
-- Kein Eintrag im Hauptmenü, im Projektbaum oder in Spielansichten ohne Game4M3. Nur im Start- beziehungsweise Beitrittsdialog des **tatsächlich angeschlossenen Spiels** auf den für dessen Sprache passenden Hinweis verlinken.
+- Kein Eintrag im Hauptmenü, im Projektbaum oder in Spielansichten ohne Game4M3. Nur im Start-, Beitritts- beziehungsweise Zuschauerdialog des **tatsächlich angeschlossenen Spiels** auf den für dessen Sprache passenden Hinweis verlinken.
 
 ## Vor der ersten Verbindung
 
@@ -18,6 +18,10 @@ Schaltflächen „Online spielen“ bzw. „Online beitreten“ und „Abbrechen
 - Einladungsdaten im URL-Fragment der Spielseite halten und anschließend aus der sichtbaren URL entfernen; keine Schlüssel in API-URLs oder Logs. Die Spiel-ID allein berechtigt nicht zum Zugang. Persönliches Token nicht teilen.
 - Keine vollständigen Spielstände, bisherigen Einladungspakete, Namen, Profile, Profilfiguren oder Freitexte an den Server übertragen. Nur nötige technische Startdaten und kompakte Zugcodes. Der Client muss empfangene Züge prüfen, nach ID deduplizieren und erst nach lokaler Verarbeitung bestätigen.
 - Die UI erklärt, dass Nachrichten bis zur letzten Bestätigung und die Raumdaten bis zur Beendigung oder dem Ablauf gespeichert werden. Abfragen verlängern die Inaktivitätsfrist nicht. Ein interner Test mit fiktiven Partien darf getrennt vorbereitet werden. Für öffentliche Nutzung gelten die Veröffentlichungsvoraussetzungen unten.
+
+## Zuschauen
+
+Verwende einen eigenen Dialog „Nur zuschauen“ mit dem gleichen Datenschutzhinweis. Zuschauer verbinden sich erst nach ausdrücklicher Bestätigung und erhalten keinen Platz. Die Spielleitung gibt den separaten Zuschauerlink bewusst frei und erfährt, dass er während der Partie nicht einzeln widerrufen werden kann. Prüfe für die freigegebene Projektion und den Lesezugang, dass keine Profilfelder oder ausschließlich für Mitspielende bestimmten Inhalte ausgeliefert werden.
 
 ## Vor der Freischaltung bestätigen und hier im öffentlichen Hinweis ergänzen
 
