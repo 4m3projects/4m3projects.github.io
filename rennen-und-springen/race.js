@@ -1777,7 +1777,16 @@ function frame(now){
 
   if(elapsed-savedAt>.9){save();savedAt=elapsed;}refresh();
  }
- if(players.length)render();requestAnimationFrame(frame);
+ if(players.length&&sceneChanged())render();requestAnimationFrame(frame);
+}
+// While paused, finished, waiting for a hand-over or behind a dialog the
+// picture does not move. Skip repainting the same frame sixty times a second.
+let lastScene='';
+function sceneChanged(){
+ const box=$('scene').getBoundingClientRect(),replay=$('replay-scene').getBoundingClientRect();
+ const key=JSON.stringify([view,level,TRACK.finish,elapsed,countdown>0,cameraOrbit.yaw,lang,replayIndex,showDetail,duel?.turn,box.width,box.height,replay.width,replay.height,landscapeCompare.matches,reduceRaceMotion.matches,players]);
+ if(key===lastScene)return false;
+ lastScene=key;return true;
 }
 function keyFor(code){
  const k=keys[code];if(!k)return null;
