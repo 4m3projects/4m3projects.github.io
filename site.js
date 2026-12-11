@@ -337,7 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ["/infos/projekte/", ["projects", "Projekte"]],
     ["/infos/projekte/tools/", ["tools", "Tools"]],
     ["/infos/projekte/spiele/", ["games", "Spiele"]],
-    ["/sticker4m3/", ["stickers", "Sticker"]],
+    ["/infos/projekte/sticker/", ["stickers", "Sticker"]],
     ["/infos/projekte/faktenchecks/", ["factchecks", "Faktenchecks"]],
     ["/infos/projekte/musik/", ["music", "Musik"]],
     ["/infos/projekte/youtube/", ["youtube", "YouTube-Kanäle"]],
