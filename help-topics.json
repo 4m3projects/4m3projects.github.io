@@ -2,7 +2,7 @@
   "start": {
     "title": "Die 4M3-Startseite",
     "paragraphs": [
-      "Unter „Projekte“ findest du unsere YouTube-Kanäle, Musik, Faktenchecks, Tools und Spiele. Unter „Über uns“ stellen sich die Menschen und KI-Figuren hinter 4M3 vor.",
+      "Unter „Projekte“ findest du unsere YouTube-Kanäle, Musik, Faktenchecks, Tools, Spiele und Sticker. Unter „Über uns“ stellen sich die Menschen und KI-Figuren hinter 4M3 vor.",
       "Unten öffnet das Zahnrad die Einstellungen für Hellmodus, Dunkelmodus oder System. Das Teilen-Symbol kopiert den Link zur Seite oder gibt ihn an eine andere App weiter.",
       "Über das Sprachmenü neben dem Fragezeichen kannst du zwischen Deutsch und Englisch wechseln."
     ]
@@ -10,7 +10,7 @@
   "projects": {
     "title": "Projekte finden",
     "paragraphs": [
-      "Wähle einen Bereich aus, etwa „Tools“ für Rechner4M3 und Zeit4M3, „Spiele“ für Vier4M3 oder „Faktenchecks“ für unsere drei Prüfportale.",
+      "Wähle einen Bereich aus, etwa „Tools“ für Rechner4M3 und Zeit4M3, „Spiele“ für Vier4M3 oder „Sticker“ für freigegebene Motive von Andy.",
       "Die Hilfeübersicht führt dich direkt zur Hilfe einer einzelnen Funktion, zum Beispiel zur Stoppuhr oder zum Graphen."
     ]
   },
@@ -71,6 +71,14 @@
     "paragraphs": [
       "Wähle unten das Tool oder Spiel, zu dem du eine Frage hast. Der Link öffnet die passende Ansicht und ihre Hilfe.",
       "In einem Tool öffnet „?“ die Hilfe zu der Seite, auf der du gerade bist. Für Fragen zu dieser Website kannst du im Menü dieses Fensters ein Thema wählen."
+    ]
+  },
+  "stickers": {
+    "title": "Sticker ansehen und herunterladen",
+    "paragraphs": [
+      "Mit „PNG herunterladen“ speicherst du das gezeigte Andy-Motiv als transparente Bilddatei. „Originalbild ansehen“ öffnet die Datei direkt.",
+      "Unter „Vorschauhintergrund“ wechselst du zwischen „Schachbrett“, „Hell“ und „Dunkel“. Dadurch ändert sich nur die Vorschau. Die heruntergeladene PNG bleibt transparent.",
+      "Die PNG ist ein einzelnes Motiv. Ein fertiges Stickerpaket kannst du daraus im Sticker-Ersteller deines Messengers zusammenstellen. Über „Projekte“ kommst du zur Übersicht zurück."
     ]
   }
 }
