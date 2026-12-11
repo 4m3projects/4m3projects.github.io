@@ -57,3 +57,7 @@ Deutsch bleibt auf den bisherigen URLs; Englisch beginnt unter /en/. Führe für
 ## Mobiles Spiellayout
 
 Für Gestaltung und Abnahme gilt ergänzend der [Standard für Handys im Hoch- und Querformat](docs/4m3-projektstandard.md#handy-im-hochformat-und-querformat). Änderungen erst nach dem mobilen Spieltest freigeben.
+
+## Kleine Handys und Desktop bei allen sichtbaren Projekten
+
+Für öffentliche Spiele, Tools, Galerien und Projektseiten gilt der Grundsatz auch außerhalb der Spielregeln: Inhalte und Aktionen sollen auf kleinen Handys ebenso gut lesbar, sichtbar und benutzbar bleiben wie auf dem Rechner. Prüfe bei UI-Änderungen **320 × 480** und **480 × 320 CSS-Pixel**, ein übliches größeres Handyformat und einen Desktop (z. B. **1280 × 800**). Gehe mindestens die geänderten Kernaktionen durch: Navigation und Bedienung, Bilder, längere Texte, geöffnete Dialoge und ihr Schließen. Vermeide abgeschnittene Inhalte, überlappende Knöpfe und horizontales Scrollen der ganzen Seite. Wichtige Aktionen müssen per Touch und Tastatur erreichbar sein. Halte fest, wenn der Test nur im Browser simuliert wurde. Für Spiele bleiben die zusätzlichen [Abnahmeregeln im Projektstandard](docs/4m3-projektstandard.md#handy-im-hochformat-und-querformat) verbindlich.
