@@ -15,22 +15,22 @@ Nichts davon blockiert den Seitenaufruf. `tier-app.js` lädt das Modul nach dem 
 |---|---|---|
 | `tier3d.min.js` | three.js r187 + Szene, verkleinert | ≈690 KB (≈180 KB gzip) |
 | `umgebung.glb` | 26 Waldteile (Bäume, Büsche, Steine, Schilf, Floß, Fähre, Stern, Nuss …), Vertex-Farben | ≈120 KB |
-| `tiere/<tier>.glb` | Tier mit Skelett und Animationen, WebP-Fell, Meshopt | je ≈125–165 KB |
+| `tiere/<tier>.glb` | Tier mit Skelett und Animationen, WebP-Fell, Meshopt | je ≈125–200 KB |
 
 Tiere werden erst geladen, wenn sie im Rennen vorkommen (Adler nur auf der Adler-Strecke, Eichhörnchen nur im Herbstwald). Höchstens 1,5-fache Pixeldichte, ein Licht mit Schatten nahe der Kamera. Die Waldteile sind in Abschnitte zu 40 Einheiten geteilt; gezeichnet werden nur die Abschnitte um das eigene Tier.
+
+Auf den vier Savannenstrecken erzeugt das Modul Schirmakazien, Palmen,
+Gräser und Felsen beim ersten Aufruf. Krokodil und Nilpferde folgen
+`crocPose` und `raftPose`. Die Oberseite der Nilpferdrücken liegt auf
+`deck.y`. Schwimmen, Klettern und Spritzwasser teilen sich die
+Animationssteuerung mit den Flößen.
 
 ## Abbildung der Spielwerte
 
 - Spielkoordinaten `(x, z)` aus `TierRace.track()` werden als three.js `(x, y, -z)` gezeichnet, damit links und rechts wie in 2D bleiben.
-- Die Kamera folgt leicht seitlich 5,3 Einheiten hinter dem Tier auf Höhe 2,55. In niedrigen Querformaten neigt sie sich etwas stärker nach unten, damit die Pfoten über der Touchsteuerung sichtbar bleiben.
-- Die sieben Renntiere haben artspezifische Hüftbreiten. Bei neuen Exporten die Modellversion in `want()` sowie die Versionen von Modul und `tier-app.js` erhöhen. Stand, Lauf und Sprung aus der Rennkamera und in der Auswahl prüfen.
-- Animationen: `Laufen`/`Rennen` folgen `g.stride` (Beine passen zum Weg), `Springen` folgt `g.jumpTime`, `Schwimmen` bei der Rettung aus dem Wasser, `Schuetteln` nach einem Nusstreffer, `Idle` im Stand. Adler: `Tragen`/`Fliegen`, Eichhörnchen: `Sitzen`/`Werfen`.
-
-## Rückansicht und Wasserkontakt
-
-Die Schrittfolge folgt `stride`. Das Eichhörnchen sitzt im Profil auf einem animierten Fellpunkt. Die Nuss startet an seiner Pfote. Bei einem Wasserkontakt bestimmen die Rennuhr und die Gewässergrenzen die Tropfen und Wellen. Bei reduzierter Bewegung bleiben nur Wellen sichtbar.
-
-Floß und Tier verwenden `raftPose` für Breite, Tiefe, Position und Höhe. Beim Rückweg richtet `plantFeet` die animierten Pfoten am bewegten Rand aus. `clearWater` hält das schwimmende Tier vom Holz frei. Beide betreffen nur die Darstellung. Beim Test der sieben Tiere erfolgreiche Sprünge, knappe und deutliche Fehlsprünge, Rückweg zum Ufer und zu beiden bewegten Ausgangsflößen prüfen. Beim Greifen müssen zuerst die Vorderpfoten und beim Drehen alle Pfoten auf Deckhöhe sein.
+- Die Kamera folgt 5,3 Einheiten hinter dem Tier auf Höhe 2,55. In niedrigen Querformaten neigt sie sich etwas stärker nach unten, damit die Pfoten über der Touchsteuerung sichtbar bleiben.
+- Die 14 Renntiere haben artspezifische Hüftbreiten. Bei neuen Exporten die Modellversion in `want()` sowie die Versionen von Modul und `tier-app.js` erhöhen. Stand, Lauf und Sprung aus der Rennkamera und in der Auswahl prüfen.
+- Animationen: `Laufen`/`Rennen` folgen `g.stride` (Beine passen zum Weg), `Springen` folgt `g.jumpTime`, `Schwimmen` bei der Rettung aus dem Wasser, `Schuetteln` nach einem Nusstreffer, `Klettern` beim Aufstieg, `Idle` im Stand. Adler: `Tragen`/`Fliegen`, Eichhörnchen: `Sitzen`/`Werfen`.
 
 ## Ändern und neu bauen
 

@@ -15,8 +15,8 @@ assert.equal(R.course('crocford').level,12);
 assert.equal(R.course('hippoislands').level,13);
 assert.equal(R.nextUnlock(11,'waterhole'),12);
 assert.equal(R.nextUnlock(12,'crocford'),13);
-assert(R.needsSimpleGraphics('crocford',['lion']));
-assert(R.needsSimpleGraphics('hippoislands',['lioness']));
+assert(!R.needsSimpleGraphics('crocford',['lion']));
+assert(!R.needsSimpleGraphics('hippoislands',['lioness']));
 function chooseTime(g,f,clear){
  for(let t=0;t<6;t+=.08)if(R.fordClear(f,g.lane,t)===clear&&R.fordClear(f,g.lane,t+dt)===clear){
   g.time=t;return;

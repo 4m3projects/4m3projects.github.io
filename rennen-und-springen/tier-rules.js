@@ -39,7 +39,8 @@ const forestAnimals=Object.freeze(['fox','hare','dog','cat','wildcat','deer','bo
 const savannaAnimals=Object.freeze(['springhare','jackal','warthog','zebra','leopard','lion','lioness']);
 const animals=Object.freeze([...forestAnimals,...savannaAnimals]);
 const animalUnlock=Object.freeze({...Object.fromEntries(forestAnimals.map((a,i)=>[a,i+1])),springhare:10,jackal:10,warthog:11,zebra:12,leopard:12,lion:13,lioness:13});
-const needsSimpleGraphics=(id,racers)=>course(id).biome==='savanna'||racers.some(a=>savannaAnimals.includes(a));
+const modelledAnimals=new Set([...forestAnimals,'springhare','jackal','warthog','zebra','leopard','lion','lioness']);
+const needsSimpleGraphics=(id,racers)=>racers.some(a=>a&&!modelledAnimals.has(a));
 const rosterFor=id=>course(id).biome==='savanna'?savannaAnimals:forestAnimals;
 const animalChoices=(unlocked,mode,id)=> (id==null?animals:rosterFor(id))
  .filter(a=>mode==='online'||animalUnlock[a]<=Math.max(1,Number(unlocked)||1));

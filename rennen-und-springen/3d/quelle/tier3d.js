@@ -9,12 +9,12 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const R = window.TierRace, TAU = Math.PI * 2;
 const here = new URL('./', import.meta.url).href;
-const FILES = { fox: 'fuchs', hare: 'hase', dog: 'hund', cat: 'katze', wildcat: 'wildkatze', deer: 'reh', boar: 'wildschwein', squirrel: 'eichhoernchen', eagle: 'adler' };
+const FILES = { fox: 'fuchs', hare: 'hase', dog: 'hund', cat: 'katze', wildcat: 'wildkatze', deer: 'reh', boar: 'wildschwein', springhare: 'springhare', warthog: 'warthog', jackal: 'jackal', zebra: 'zebra', leopard: 'leopard', lion: 'lion', lioness: 'lioness', squirrel: 'eichhoernchen', eagle: 'adler' };
 // Größe im Spiel: Die Tiere sind gleich schnell, sollen aber gut zu sehen sein.
-const SIZE = { fox: 1.32, hare: 1.5, dog: 1.25, cat: 1.5, wildcat: 1.38, deer: 1.12, boar: 1.25, squirrel: .98, eagle: 2.3 };
+const SIZE = { fox: 1.32, hare: 1.5, dog: 1.25, cat: 1.5, wildcat: 1.38, deer: 1.12, boar: 1.25, springhare: 1.45, warthog: 1.23, jackal: 1.32, zebra: 1.04, leopard: 1.18, lion: 1.14, lioness: 1.14, squirrel: .98, eagle: 2.3 };
 const EAGLE_LIFT = 1.55;
 // Schrittlänge der Laufanimation in Spieleinheiten von g.stride.
-const GAIT = { fox: 2.85, hare: 3.34, dog: 3.65, cat: 2.98, wildcat: 3.22, deer: 4.45, boar: 3.48 };
+const GAIT = { fox: 2.85, hare: 3.34, dog: 3.65, cat: 2.98, wildcat: 3.22, deer: 4.45, boar: 3.48, springhare: 3.46, warthog: 3.68, jackal: 3.35, zebra: 4.65, leopard: 4.18, lion: 4.28, lioness: 4.28 };
 const clamp = R.clamp, smooth = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -122,7 +122,7 @@ export async function create(canvas) {
 
   // ---- Strecke ---------------------------------------------------------
   const courseGroup = new THREE.Group(); scene.add(courseGroup);
-  let built = '', courseId = 'oval', woodland = false, decks = [], stars = [], gates = [], featureMeshes = null, propChunks = [], spotMarks = [];
+  let built = '', courseId = 'oval', woodland = false, decks = [], stars = [], gates = [], wildlife = [], propChunks = [], spotMarks = [];
   const P = (s, lane = 0, y = 0) => { const p = R.track(s, lane, courseId); return new THREE.Vector3(p.x, y, -p.z); };
   const headingAt = s => R.track(s, 0, courseId).a;
   const place = (o, s, lane, y, yaw = 0) => { const p = R.track(s, lane, courseId); o.position.set(p.x, y, -p.z); o.rotation.set(0, p.a + Math.PI + yaw, 0, 'YXZ'); return o; };
@@ -180,6 +180,116 @@ export async function create(canvas) {
     const w = ribbon(from, to, .5, () => [-38, 38, waterY], mats.water, .22, 4); courseGroup.add(w);
     for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : -1, s = i % 4 < 2 ? from - .4 : to + .4; const reed = prop('Schilf', 1.3); place(reed, s + (i * .37 % 1.2) * (s < from ? -1 : 1), side * (R.width + 1.2 + (i * 1.7) % 9), 0, i); courseGroup.add(reed); }
   }
+  // Rundungen an den Seiten lassen die Auflagefläche in der Mitte eben.
+  function riverAnimal() {
+    const body = new THREE.Group(), sphere = new THREE.SphereGeometry(1, 16, 10);
+    const colors = new Map();
+    function part(parent, tint, x, y, z, w, h, d, geometry = sphere) {
+      if (!colors.has(tint)) colors.set(tint, new THREE.MeshStandardMaterial({ color: tint, roughness: .65 }));
+      const m = new THREE.Mesh(geometry, colors.get(tint));
+      m.position.set(x, y, z); m.scale.set(w, h, d); m.castShadow = m.receiveShadow = true;
+      parent.add(m); return m;
+    }
+    const wake = new THREE.Mesh(new THREE.RingGeometry(.977, 1, 52),
+      new THREE.MeshBasicMaterial({ color: '#c6f4f4', transparent: true, depthWrite: false }));
+    wake.rotation.x = -Math.PI / 2; body.add(wake);
+    return { body, part, wake };
+  }
+
+  function hippo(deck) {
+    const { body, part, wake } = riverAnimal();
+    const skin = '#796675', back = '#94818c', pink = '#bd8884', dark = '#372638';
+    const w = deck.halfWidth, d = deck.halfDepth;
+    const barrel = new THREE.SphereGeometry(1, 32, 24), p = barrel.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      // Abgeflachter Rücken, rund auslaufende Flanken und eine schmalere Hüfte.
+      const contour = n => Math.sign(n)*Math.abs(n)**.75;
+      p.setXYZ(i, w*contour(x)*(1 - .09*z*z + .055*z), -.96 + .96*(y > 0 ? Math.min(1, 1.21*y**.54) : y), d*contour(z));
+    }
+    barrel.computeVertexNormals();
+    part(body, back, 0, 0, 0, 1, 1, 1, barrel);
+    for (const k of [-1, 1]) {
+      part(body, skin, k*.82, -.55, 1.02, .59, .54, .74);
+      part(body, skin, k*.66, -.585, -.92, .57, .54, .83);
+    }
+    // Kopf seitlich über der Wasserlinie. Die Mitte bleibt zum Landen frei.
+    const head = new THREE.Group(), side = deck.index ? -1 : 1;
+    head.position.set(side * 1.14, -.26, 1.02); head.rotation.y = side * 2.12; body.add(head);
+    part(head, skin, 0, 0, .45, .76, .52, .69);
+    part(head, '#9d7c83', 0, -.05, 1.04, .75, .41, .59);
+    for (const k of [-1, 1]) {
+      part(head, skin, k*.52, .4, .19, .155, .18, .115).rotation.z = -k*.56;
+      part(head, pink, k*.52, .41, .24, .117, .123, .083);
+      part(head, skin, k*.43, .345, .76, .157, .166, .16);
+      part(head, '#231923', k*.465, .405, .855, .084, .083, .087);
+      part(head, '#fff3d4', k*.482, .45, .908, .025, .025, .025);
+      part(head, '#b48c91', k*.31, .257, 1.29, .164, .105, .159);
+      part(head, dark, k*.31, .331, 1.33, .082, .041, .089);
+    }
+    courseGroup.add(body);
+    return (h, clock) => {
+      const t = R.raftPose(h, clock, deck.index);
+      place(body, t.s, t.lane, t.y);
+      head.position.y = -.17 - .13*t.lift;
+      head.rotation.x = .06 * Math.sin(TAU*t.step);
+      wake.position.y = waterY + .017 - t.y;
+      wake.scale.set(w + .3 + t.step*.88, d + .27 + t.step*.81, 1);
+      wake.material.opacity = .68 * t.lift;
+    };
+  }
+
+  function crocodile() {
+    const { body, part, wake } = riverAnimal();
+    const olive = '#53622f', ridge = '#354622', eye = '#ffcb52';
+    part(body, olive, 0, .018, -.08, .51, .32, 1.28);
+    part(body, '#63793d', 0, .04, 1.01, .46, .28, .63);
+    part(body, '#7b8b45', 0, .02, 1.66, .35, .175, .71);
+    for (const k of [-1, 1]) {
+      part(body, olive, k*.26, .247, 1.29, .139, .144, .17);
+      part(body, eye, k*.325, .281, 1.36, .088, .078, .087);
+      part(body, '#191b0e', k*.39, .295, 1.389, .026, .057, .038);
+      part(body, ridge, k*.135, .166, 2.09, .071, .05, .079);
+      for (let j = 0; j < 8; j++) {
+        const z = j*.223 - .92;
+        part(body, ridge, k*.158, .275 - .13*z*z, z, .102, .124, .143);
+      }
+    }
+    const tail = [];
+    let joint = body;
+    for (let i = 0; i < 6; i++) {
+      const link = new THREE.Group(); link.position.z = i ? -.235 : -.93;
+      joint.add(link); joint = link; tail.push(link);
+      part(link, olive, 0, 0, -.1, .34 - i*.054, .235 - i*.034, .33);
+      part(link, ridge, 0, .22 - i*.032, -.1, .095 - i*.012, .12 - i*.016, .15);
+    }
+    courseGroup.add(body);
+    return (h, clock) => {
+      const t = R.crocPose(h, clock);
+      place(body, t.s, t.lane, .021, -t.direction * Math.PI / 2);
+      tail.forEach((m, i) => { m.rotation.y = .16*Math.sin(clock*8 - i*.52) * t.wake; });
+      wake.position.y = .031;
+      wake.scale.set(.73 + .096*t.stroke, 2.63, 1);
+      wake.material.opacity = .66*t.wake;
+    };
+  }
+
+  function wildBanks(h) {
+    for (const [s, dir] of [[h.at, -1], [h.end, 1]]) {
+      const strip = box(2*R.width, .026, .32, '#f4d293');
+      courseGroup.add(place(strip, s + .18*dir, 0, .023));
+      for (const side of [-1, 1]) {
+        const lane = side * (R.width - .29);
+        courseGroup.add(place(box(.12, .65, .12, '#7f4b2d'), s + .39*dir, lane, .33));
+        courseGroup.add(place(box(.15, .16, .15, '#ffdc6b'), s + .39*dir, lane, .62));
+      }
+    }
+    for (const lane of [-2.7, 0, 2.7]) for (const side of [-1, 1]) {
+      const mark = box(.14, .016, .65, '#fff2bb');
+      courseGroup.add(place(mark, h.gate - .66, lane + .18*side, .028, side*.64));
+    }
+  }
+
   function bank(h) {
     for (const [a, b] of [[h.gate - 2, h.at], [h.end, h.end + 2.35]]) {
       for (let x = a, i = 0; x < b; x += .42, i++) { const plank = box(2 * R.width, .06, .39, i % 2 ? '#b08455' : '#c69a62'); place(plank, Math.min(b, x + .39) - .2, 0, .03); courseGroup.add(plank); }
@@ -207,20 +317,118 @@ export async function create(canvas) {
     for (const s of [-1, 1]) { const flagPole = box(.08, 1.15, .08, '#543a28'), x = h.gate - .42, y = R.featureRise(h, x); place(flagPole, x, s * (w - .1), y + .57); courseGroup.add(flagPole); const flag = box(.04, .36, .7, s > 0 ? '#ffe19b' : '#f3c35b'); place(flag, x, s * (w - .1) - s * .36, y + .95, Math.PI / 2); courseGroup.add(flag); }
   }
 
-  // Waldteile neben dem Weg: nie auf einer Stelle der Strecke, auch wo sich der Weg später wieder nähert.
-  function scenery(id, from, to) {
+  // Die Savanne teilt sich pro Pflanzenart ein Mesh für alle Streckenabschnitte.
+  let dryGrass, redEarth, sandyEdge;
+  function prepareSavanna() {
+    if (dryGrass) return;
+    dryGrass = canvasTexture(256, 256, (c, w, h) => speckle(c, w, h, '#bd9946', ['#b98835', '#d2ab5c', '#9c903c', '#dab764'], 1800, 27));
+    dryGrass.repeat.set(100, 100);
+    redEarth = soilTexture([181, 113, 72], 37);
+    sandyEdge = soilTexture([208, 155, 87], 41);
+    skies.savanna = canvasTexture(4, 256, (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#60b7df'); g.addColorStop(.32, '#ffdda6'); g.addColorStop(1, '#f4c783');
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+    }, false);
+    fogColor.savanna = new THREE.Color('#f5cca0');
+
+    const r = rng(358), V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const pos = [], col = [], up = V(0, 1, 0);
+    function face(a, b, c, tint) {
+      const color = new THREE.Color(tint).multiplyScalar(.88 + .24 * r());
+      for (const p of [a, b, c]) { pos.push(p.x, p.y, p.z); col.push(color.r, color.g, color.b); }
+    }
+    function finish(name) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geometry.computeVertexNormals();
+      props[name] = { geometry, material };
+      pos.length = col.length = 0;
+    }
+    function add(g, center, tint) {
+      const attr = g.attributes.position, v = i => new THREE.Vector3().fromBufferAttribute(attr, i).add(center);
+      for (let i = 0; i < attr.count; i += 3) face(v(i), v(i + 1), v(i + 2), tint);
+      g.dispose();
+    }
+    function limb(a, b, base, tip, tint) {
+      const axis = b.clone().sub(a);
+      const g = new THREE.CylinderGeometry(tip, base, axis.length(), 6, 1, true);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, axis.normalize()));
+      add(g.toNonIndexed(), a.clone().lerp(b, .5), tint); g.dispose();
+    }
+    function lump(x, y, z, w, h, d, tint) {
+      add(new THREE.DodecahedronGeometry(1).scale(w, h, d).rotateY(r() * TAU), V(x, y, z), tint);
+    }
+
+    // Verzweigte Schirmakazien mit flachen, überlappenden Blattpolstern.
+    for (const [name, leaves, height] of [['Akazie', '#68812e', 2.5], ['AkazieHell', '#89912f', 1.8]]) {
+      const fork = V(.37, height, 0);
+      limb(V(0, -.2, 0), fork, .32, .21, '#613d2a');
+      for (let i = 0; i < 6; i++) {
+        const a = i * 2.4, d = i ? 1.5 + r() * 1.3 : 0;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d, y = height + 2.9 - .35 * d + r() * .45;
+        const elbow = V(x * .74, height + .74, z * .68);
+        limb(fork, elbow, .17, .11, '#573321');
+        limb(elbow, V(x, y, z), .13, .06, '#694129');
+        lump(x, y, z, 2.1, .73, 1.85, leaves);
+        lump(x + .22, y + .33, z, 1.65, .56, 1.55, i % 2 ? leaves : '#99a03e');
+      }
+      finish(name);
+    }
+
+    // Gebogener Stamm und gefaltete, nach außen hängende Palmwedel.
+    let top = V(0, -.1, 0);
+    for (let j = 1; j <= 10; j++) {
+      const end = V(.01 * j * j, .54 * j, 0);
+      limb(top, end, .24 - j * .007, .2 - j * .007, j % 2 ? '#915331' : '#a5673e');
+      top = end;
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4, high = i % 2;
+      const along = V(Math.cos(a), 0, Math.sin(a)), across = V(-along.z, 0, along.x);
+      const blade = (t, side) => top.clone().addScaledVector(along, t * (3.3 - high))
+        .addScaledVector(up, t * (3.9 + high * 1.9 - 5 * t) - Math.abs(side) * .17 * Math.sin(t * Math.PI))
+        .addScaledVector(across, side * .47 * Math.sin(t * Math.PI));
+      for (let j = 0; j < 5; j++) for (const side of [-1, 1]) {
+        const t = j / 5, u = (j + 1) / 5, tint = high ? '#8aaa36' : '#42712e';
+        const a = blade(t, 0), b = blade(t, side), c = blade(u, 0), d = blade(u, side);
+        if (j) face(a, b, c, tint);
+        if (j < 4) face(b, d, c, tint);
+      }
+    }
+    finish('Palme');
+    for (let i = 0; i < 52; i++) {
+      const x = r() * 1.9 - .95, z = r() - .5, a = r() * TAU;
+      face(V(x - .08, 0, z), V(x + .08, 0, z + .08), V(x + .32 * Math.cos(a), .15 + r() * .56, z + .32 * Math.sin(a)),
+        ['#e9b348', '#ffdb78', '#aa8827', '#b5a638'][i % 4]);
+    }
+    finish('Steppengras');
+    for (let i = 0; i < 8; i++) lump(r() * 12 - 6, .35, r() * 5, 3 + r() * 4, 4 + r() * 7, 5, i % 2 ? '#98583a' : '#ab6747');
+    finish('Felsgruppe');
+  }
+
+  // Landschaft neben dem Weg: nie auf einer Stelle der Strecke, auch wo sich der Weg später wieder nähert.
+  function scenery(id, from, to, laps) {
     const open = R.course(id).open, r = rng(482913 + id.length * 977), grid = new Map(), cell = 6, key = (x, z) => Math.floor(x / cell) + ',' + Math.floor(z / cell);
     for (let s = from - 10; s <= to + 10; s += 1) { const p = R.track(s, 0, id), k = key(p.x, p.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
     const free = (x, z, need) => { const cx = Math.floor(x / cell), cz = Math.floor(z / cell); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const p of grid.get((cx + i) + ',' + (cz + j)) || []) if ((p.x - x) ** 2 + (p.z - z) ** 2 < need * need) return false; return true; };
-    const hazards = R.course(id).hazards, laps = open ? 5 : 1;
-    const wet = (s, lane) => { for (let n = 0; n < laps; n++) for (const h of hazards) { const at = h.at + n * R.total; if (h.kind !== 'log' && s > at - 2 && s < at + h.span + 2.5 && (h.kind === 'ferry' || h.kind === 'rafts' || h.kind === 'eagle' || (lane > h.left - 1.5 && lane < h.right + 1.5))) return true; } return false; };
+    const { hazards, biome } = R.course(id), savanna = biome === 'savanna';
+    const wet = (s, lane) => { for (let n = 0; n < laps; n++) for (const h of hazards) { const at = h.at + n * R.total; if (h.kind !== 'log' && s > at - 2 && s < at + h.span + 2.5 && (h.kind === 'ferry' || R.crossingVisual(h.kind) || h.kind === 'eagle' || (lane > h.left - 1.5 && lane < h.right + 1.5))) return true; } return false; };
     const trees = id === 'squirrels' ? ['Herbstbaum_1', 'Herbstbaum_2', 'Herbstbaum_1', 'Laubbaum_3', 'Tanne_2'] : id === 'ridge' || id === 'eagle' ? ['Tanne_1', 'Tanne_2', 'Laubbaum_1', 'Tanne_1', 'Laubbaum_2'] : ['Laubbaum_1', 'Laubbaum_2', 'Laubbaum_3', 'Tanne_1', 'Tanne_2', 'Laubbaum_2'];
     const small = ['Gras', 'Gras', 'Gras', 'Blumen_gelb', 'Blumen_weiss', 'Blumen_rosa', 'Blumen_lila', 'Pilz', 'Gras'];
     const mid = ['Busch_1', 'Busch_2', 'Stein_1', 'Busch_1', 'Baumstumpf', 'Stein_2', 'Busch_2'];
     const list = [];
     for (let s = from; s < to; s += 1.25) for (const side of [-1, 1]) {
       const roll = r(); let name, off, scale, need;
-      if (roll < .5) { name = small[Math.floor(r() * small.length)]; off = R.width + 1 + r() * 5; scale = .8 + r() * .5; need = R.width + .7; }
+      if (savanna) {
+        if (roll < .68) { name = 'Steppengras'; off = R.width + 1.2 + r() ** 2 * 11; scale = .65 + r() * 1.2; need = R.width + 1.1; }
+        else if (roll < .75) { name = 'Stein_1'; off = R.width + 2.2 + r() * 12; scale = 1 + r() * 1.6; need = R.width + 2; }
+        else if (roll < .90) { name = r() > .5 ? 'Akazie' : 'AkazieHell'; off = R.width + 5.2 + r() ** 2 * 39; scale = .76 + r() * .85; need = R.width + 4; }
+        else if (roll < .93) { name = 'Felsgruppe'; off = 44 + r() * 28; scale = .8 + r() * .68; need = 15; }
+        else continue;
+      } else if (roll < .5) { name = small[Math.floor(r() * small.length)]; off = R.width + 1 + r() * 5; scale = .8 + r() * .5; need = R.width + .7; }
       else if (roll < .7) { name = mid[Math.floor(r() * mid.length)]; off = R.width + 2.2 + r() * 9; scale = 1.1 + r() * .8; need = R.width + 1.8; }
       else if (roll < .97) { name = trees[Math.floor(r() * trees.length)]; off = R.width + 4.2 + r() * r() * 36; scale = 1.35 + r() * .75; need = R.width + 3.6; }
       else continue;
@@ -228,9 +436,22 @@ export async function create(canvas) {
       if (wet(s, lane) || !free(p.x, p.z, need)) continue;
       list.push({ name, s, x: p.x, z: p.z, scale, yaw: r() * TAU });
     }
+    if (savanna) for (let n = 0; n < laps; n++) for (const h of hazards) if (R.crossingVisual(h.kind)) {
+      for (const side of [-1, 1]) for (const ds of [-3, h.span + 2.8]) {
+        const s = h.at + n*R.total + ds, p = R.track(s, side*(9 + 3*r()), id);
+        list.push({ name: 'Palme', s, x: p.x, z: p.z, scale: .92 + r()*.45, yaw: r()*TAU });
+      }
+    }
     // Schilf an Teichen und Gräben.
     for (let n = 0; n < laps; n++) for (const h of hazards) if (h.kind === 'pond' || h.kind === 'ditch') {
       const at = h.at + n * R.total;
+      if (savanna) {
+        const side = h.left < -R.width ? -1 : 1;
+        for (const [ds, offset, scale] of [[1, 10, .88], [4, 12, 1.42], [10, 9.5, 1.16]]) {
+          const s = at + ds, p = R.track(s, side * offset, id);
+          list.push({ name: 'Palme', s, x: p.x, z: p.z, scale, yaw: r() * TAU });
+        }
+      }
       for (let k = 0; k < 14; k++) { const s = at + r() * h.span, [l, rr] = R.edges({ ...h, at, end: at + h.span }, s), lane = r() < .5 ? l - .3 - r() * .5 : rr + .3 + r() * .5; if (Math.abs(lane) < R.width + .2) continue; const p = R.track(s, lane, id); list.push({ name: 'Schilf', s, x: p.x, z: p.z, scale: 1.2 + r() * .5, yaw: r() * TAU }); }
     }
     // In Abschnitte von 40 Einheiten teilen: so zeichnet three.js nur, was vor der Kamera steht.
@@ -239,7 +460,7 @@ export async function create(canvas) {
     for (const { c, name, items } of chunks.values()) {
       const p = props[name], m = new THREE.InstancedMesh(p.geometry, p.material, items.length);
       items.forEach((it, i) => { q.setFromAxisAngle(up, it.yaw); m.setMatrixAt(i, m4.compose(new THREE.Vector3(it.x, 0, -it.z), q, new THREE.Vector3(it.scale, it.scale, it.scale))); });
-      m.castShadow = /baum|Tanne|Busch|Stein|stumpf/.test(name); m.receiveShadow = true; m.computeBoundingSphere();
+      m.castShadow = /baum|Tanne|Busch|Stein|stumpf|Akazie|Palme/.test(name); m.receiveShadow = true; m.computeBoundingSphere();
       m.userData.chunk = c; courseGroup.add(m); propChunks.push(m);
     }
   }
@@ -273,9 +494,14 @@ export async function create(canvas) {
     const c = R.course(courseId), open = !!c.open; woodland = courseId === 'squirrels';
     for (const o of [...courseGroup.children]) { courseGroup.remove(o); o.traverse(x => { if (x.geometry && !Object.values(props).some(p => p.geometry === x.geometry)) x.geometry.dispose(); }); }
     poolsOfWater.length = 0;
-    decks = []; stars = []; gates = []; propChunks = []; spotMarks = [];
-    scene.background = woodland ? skies.autumn : skies.wood; scene.fog.color.copy(woodland ? fogColor.autumn : fogColor.wood);
-    ground.material.map = woodland ? autumnGrass : grassTex; ground.material.needsUpdate = true;
+    wildlife = []; decks = []; stars = []; gates = []; propChunks = []; spotMarks = [];
+    const savanna = c.biome === 'savanna', sky = savanna ? 'savanna' : woodland ? 'autumn' : 'wood';
+    if (savanna) prepareSavanna();
+    scene.background = skies[sky]; scene.fog.color.copy(fogColor[sky]);
+    ground.material.map = savanna ? dryGrass : woodland ? autumnGrass : grassTex;
+    mats.road.map = savanna ? redEarth : dirtTex;
+    mats.verge.map = savanna ? sandyEdge : vergeTex;
+    mats.bank.color.set(savanna ? '#926338' : '#777357');
     const laps = open ? g.laps : 1, from = open ? -24 : 0, to = open ? laps * R.total + 30 : R.total;
     courseGroup.add(ribbon(from, to, 1, () => [-R.width - .74, R.width + .74, .006], mats.verge, .25));
     courseGroup.add(ribbon(from, to, 1, () => [-R.width, R.width, .012], mats.road, .125));
@@ -286,7 +512,7 @@ export async function create(canvas) {
       else {
         const f = R.featureAt(courseId, h.at + .1);
         if (h.kind === 'eagle') { ramp(f); river(f, f.gate, f.end); }
-        else { river(f, f.at, f.end); bank(f); }
+        else { river(f, f.at, f.end); if (savanna) wildBanks(f); else bank(f); }
       }
     }
     if (open) for (let n = 0; n <= laps; n++) addGate(n * R.total, gateLabel(n * R.total, true, laps));
@@ -297,9 +523,11 @@ export async function create(canvas) {
       const mark = new THREE.Mesh(new THREE.RingGeometry(.55, .68, 4, 1), new THREE.MeshBasicMaterial({ color: '#f8ce77' })); mark.rotation.x = -Math.PI / 2; const p = P(sp.s, sp.lane, .03); mark.position.copy(p); mark.rotation.z = Math.PI / 4 - headingAt(sp.s); courseGroup.add(mark);
       spotMarks.push({ sp, nut });
     });
-    scenery(courseId, from, to);
+    scenery(courseId, from, to, laps);
     // Floß und Fähre: eigene Teile, die draw() jedes Bild verschiebt.
     const feature = R.featureAt(courseId, 0);
+    if (c.feature === 'crocford') wildlife.push(crocodile());
+    if (c.feature === 'hippoislands') for (let i = 0; i < R.deckCount(feature); i++) wildlife.push(hippo(R.raftPose(feature, 0, i)));
     if (c.feature === 'ferry') makeDeck(R.ferryPose(feature, 0), true);
     if (c.feature === 'rafts') for (let i = 0; i < 3; i++) makeDeck(R.raftPose(feature, 0, i), false);
   }
@@ -373,7 +601,7 @@ export async function create(canvas) {
   // des Hochziehens relativ zur bewegten Kante, nicht relativ zum Ufer.
   function deckSupport(h, r, clock, rescue, board) {
     const shore = rescue?.shore;
-    const decks = [0,1,2].map(i => R.raftPose(h, clock, i));
+    const decks = Array.from({ length: R.deckCount(h) }, (_, i) => R.raftPose(h, clock, i));
     const deck = shore ? { s: h.at, halfDepth: 0, lane: r.lane, y: .06 }
       : decks.reduce((a,b) => Math.abs(r.s-a.s) < Math.abs(r.s-b.s) ? a : b);
     const climb = rescue ? rescue.climb : board;
@@ -391,7 +619,9 @@ export async function create(canvas) {
       mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
       const score = point.y - 7 * (point.x ** 2 + (point.z + .16) ** 2);
       if (score > best) { best = score; index = i; }
-      if (point.y < .12 * SIZE[a.id]) indices.push({ i, front: point.z > 0 });
+      // Der Springhase hält die Vorderpfoten schon in der Ruhepose hoch.
+      const palm = a.id === 'springhare' && point.z > .216 * SIZE[a.id] && point.y < .239 * SIZE[a.id];
+      if (palm || point.y < .12 * SIZE[a.id]) indices.push({ i, front: point.z > 0 });
     }
     a.feet = { mesh, indices, point };
     a.seat = { mesh, index, point: new THREE.Vector3() };
@@ -425,10 +655,10 @@ export async function create(canvas) {
   // heranfahren. Nur die Darstellung im freien Wasser halten. Der Abstand
   // folgt der tatsächlichen Pose (einschließlich Nase und Schwanz).
   function clearWater(a, r, h, clock) {
-    if (h?.kind !== 'rafts' || !Number.isFinite(r.recoveryTime) || r.recoveryTime > 2.33) return;
+    if (!R.crossingVisual(h?.kind) || !Number.isFinite(r.recoveryTime) || r.recoveryTime > 2.33) return;
     const { mesh, point } = a.feet;
     a.holder.updateMatrixWorld(true);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < R.deckCount(h); i++) {
       const d = R.raftPose(h, clock, i), gap = r.s - d.s;
       if (Math.abs(gap) > d.halfDepth + 2.4 || Math.abs(d.lane-r.lane) > d.halfWidth + 3) continue;
       const c = R.track(d.s, d.lane, courseId), ux = Math.cos(c.a), uz = -Math.sin(c.a);
@@ -451,7 +681,7 @@ export async function create(canvas) {
 
   function landing(h, g, clock) {
     const rescue = R.raftRescuePose(h, g), rise = R.crossingSurface(h, g.s);
-    const board = h?.kind === 'rafts' && Number.isFinite(g.boardTime) ? clamp(g.boardTime / R.raftBoardTime, 0, 1) : null;
+    const board = R.crossingVisual(h?.kind) && Number.isFinite(g.boardTime) ? clamp(g.boardTime / R.raftBoardTime, 0, 1) : null;
     const float = rescue ? null : R.platformAt(h, g.s, g.lane, clock);
     const slope = h?.kind === 'eagle' && g.s >= h.at && g.s <= h.gate && !g.jumpTime;
     if (board != null || (rescue && (rescue.climbing || rescue.swimming && rescue.p >= 1.48)))
@@ -459,6 +689,15 @@ export async function create(canvas) {
     if (rescue) return { lift: rescue.lift + (rescue.p >= 2.33 ? (rescue.shore ? .064 : .004) : 0), turn: rescue.turn, swimming: rescue.swimming };
     if (float && !g.jumpTime) return { lift: float.y + .004, turn: 0 };
     if (float && h?.kind === 'ferry' && g.jumpTime > 0) return { lift: g.height + float.y, turn: 0, pitch: 0 };
+    if (h?.kind === 'hippoislands' && g.jumpTime > 0) {
+      // Die Rücken steigen und sinken auch während des Sprungs.
+      let base = 0;
+      for (let i = 0; i < R.deckCount(h); i++) {
+        const d = R.raftPose(h, clock, i);
+        base = Math.max(base, d.y * smooth((d.halfDepth + 1.65 - Math.abs(g.s - d.s))/1.28));
+      }
+      return { lift: g.height + base, turn: 0 };
+    }
     let pitch = 0;
     if (slope) pitch = Math.atan2(R.featureRise(h, Math.min(h.gate, g.s + .7)) - R.featureRise(h, Math.max(h.at, g.s - .7)), 1.4);
     return { lift: g.height + rise, turn: 0, pitch };
@@ -512,11 +751,15 @@ export async function create(canvas) {
     const ride = !woodland || reduced.matches ? 0 : g.squirrelRide > 0
       ? smooth((R.squirrelRide - g.squirrelRide) / .64) : smooth((g.squirrelOff || 0) / R.squirrelOff);
     const side = .48 + .63 * ride;
-    const back = 5.3 + space * clamp(5.4 * H / W, 2.8, 8);
-    const special = R.featureAt(courseId, g.s), cam = R.track(g.s - back, g.lane * .9 + side, courseId);
+    const crossing = R.featureAt(courseId, g.s);
+    const riverView = crossing && (crossing.kind === 'hippoislands' || crossing.kind === 'crocford')
+      ? smooth((g.s - crossing.at + 15)/11) * smooth((crossing.end + 7 - g.s)/7) : 0;
+    const back = 5.3 + riverView * 1.35 + space * clamp(5.4 * H / W, 2.8, 8);
+    const special = crossing, cam = R.track(g.s - back, g.lane * .9 + side, courseId);
     const ahead = R.track(g.s + 3, g.lane * .64 - side * .56, courseId);
     // Bei niedrigen Querformaten Platz für die Touchsteuerung lassen.
     let Y = 2.55 + ride * .27, pitch = .15 + ride * .032 + .05 * smooth((360 - H) / 140) * smooth(W / H - 1);
+    Y += riverView * 1.48; pitch += riverView * .125;
     if (special?.kind === 'eagle') { Y += R.featureRise(special, g.s) * .88; if (g.s >= special.at - 6 && g.s <= special.end + 5) { const t = clamp((g.s - (special.at - 6)) / 6, 0, 1) * clamp((special.end + 5 - g.s) / 5, 0, 1); pitch += t * .047; Y += t * .38; } }
     const heading = Math.atan2(-(ahead.x - cam.x), ahead.z - cam.z);
     camera.position.set(cam.x, Y, -cam.z);
@@ -599,10 +842,10 @@ export async function create(canvas) {
     spray.setColorAt(spray.count++, color);
   }
   function wetAt(h, s, lane) {
-    return s >= h.at && s <= h.end && (h.kind === 'rafts' || R.blocks(h, s, lane));
+    return s >= h.at && s <= h.end && (R.crossingVisual(h.kind) || R.blocks(h, s, lane));
   }
   function waterTrail(a, r, h, clock) {
-    const river = h?.kind === 'rafts' && Number.isFinite(r.recoveryTime);
+    const river = R.crossingVisual(h?.kind) && Number.isFinite(r.recoveryTime);
     const wet = river ? (r.recoveryTime >= .08 && r.recoveryTime < 1.94 ? h : null)
       : r.height < .04 && (!r.jumpTime || r.jumpTime < .16) && poolsOfWater.find(b => wetAt(b, r.s, r.lane));
     if (a.lastCourse !== built || clock < a.lastTime || clock - a.lastTime > .6 || Math.abs(r.s - a.lastS) > 10) {
@@ -735,6 +978,7 @@ export async function create(canvas) {
       }
     }
     // Floß und Fähre fahren mit der Rennuhr.
+    for (const move of wildlife) move(special, clock);
     if (decks.length && special) {
       const ferry = special.kind === 'ferry';
       decks.forEach((m, i) => { const d = ferry ? R.ferryPose(special, clock) : R.raftPose(special, clock, i); place(m, d.s, d.lane, d.y); });
@@ -763,7 +1007,7 @@ export async function create(canvas) {
     const w = target.clientWidth, h = target.clientHeight; if (!w || !h) return;
     for (const a of Object.values(previewActors)) a.holder.visible = false;
     const a = previewActors[id] || (previewActors[id] = (() => { const x = makeActor(id, false); previewScene.add(x.holder); return x; })());
-    a.holder.visible = true; a.holder.rotation.y = 1.15 + Math.PI / 2; pose(a, { Idle: { w: 1, t: .2 } }, 1);
+    a.holder.visible = true; a.holder.rotation.y = R.savannaAnimals.includes(id) ? .92 : 1.15 + Math.PI / 2; pose(a, { Idle: { w: 1, t: .2 } }, 1);
     const box3 = new THREE.Box3().setFromObject(a.root), c = box3.getCenter(new THREE.Vector3()), size = box3.getSize(new THREE.Vector3());
     previewCam.aspect = w / h; const tan = Math.tan(previewCam.fov * Math.PI / 360), dist = 1.05 * Math.max(size.y / (2 * tan), Math.max(size.x, size.z) / (2 * tan * previewCam.aspect)) + size.z * .5;
     previewCam.position.set(c.x, c.y + dist * .12, c.z + dist); previewCam.lookAt(c); previewCam.updateProjectionMatrix();

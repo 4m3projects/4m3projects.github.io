@@ -18,9 +18,10 @@ wenn das passende Gegenstück noch gesperrt ist. Online sind sämtliche Tiere
 der gewählten Region sofort wählbar, auch für Gäste; der Fortschritt des
 Gastgebers bestimmt weiterhin die Streckenauswahl.
 
-Die Savanne startet vorerst in perspektivischer Canvas-Grafik; im Wald bleibt
-WebGL mit den vorhandenen Modellen verfügbar. Die Offline-Einzeldatei nutzt
-nur Canvas. Die 3D-Modelle der Savannentiere entstehen separat.
+Alle vier Savannenstrecken und sieben Renntiere unterstützen WebGL. Die
+3D-Ansicht liest die Positionen, Sprungfenster und Auflagehöhen der Flusstiere
+aus denselben Regeln wie die einfache Grafik. Diese bleibt für ältere Handys
+wählbar und wird ohne WebGL und in der Offline-Einzeldatei automatisch genutzt.
 
 ## Ideen für später
 
