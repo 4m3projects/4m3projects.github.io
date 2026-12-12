@@ -188,7 +188,7 @@ export function laufrad({ durchmesser = 30, breite } = {}) {
 
 // ---------------------------------------------------------------- Sandbad
 // w × d: Innenmaß, sandtiefe in cm. zone: Sandzone mit Holzrand statt Schale.
-export function sandbad({ w = 30, d = 25, sandtiefe = 5, zone = false } = {}) {
+export function sandbad({ w = 30, d = 25, sandtiefe = 5, zone = false, halbdeckel = false } = {}) {
   const g = new THREE.Group(); g.name = zone ? 'Sandzone' : 'Sandbad';
   const wand = zone ? 1.2 : .9, hoehe = sandtiefe + (zone ? 1.5 : 3), boden = .6;
   const aussen = abgerundet(w + wand * 2, d + wand * 2, zone ? .4 : 2.5);
@@ -211,7 +211,14 @@ export function sandbad({ w = 30, d = 25, sandtiefe = 5, zone = false } = {}) {
   geo.computeVertexNormals();
   const s = teil(geo, material.sand(), false);
   g.add(s);
-  g.userData = { art: 'sand', oberflaeche: boden + sandtiefe, rand: hoehe };
+  if (halbdeckel) {
+    // The front remains open and the rear has enough clearance for the hamster.
+    const frei = 10;
+    for (const x of [-w/2+.75,w/2-.75]) for (const z of [-d/2+.85,-.75])
+      g.add(kiste(1.5, frei, 1.5, material.holzDunkel(), x, hoehe, z));
+    g.add(kiste(w+wand, 1.1, d/2, material.holz(), 0, hoehe+frei, -d/4));
+  }
+  g.userData = { halbdeckel, art: 'sand', oberflaeche: boden + sandtiefe, rand: hoehe };
   return g;
 }
 
@@ -354,7 +361,7 @@ export function wassernapf({ durchmesser = 8 } = {}) {
 export function einrichtung(id, mass = {}) {
   const { w, d } = mass;
   if (id === 'wheel') return laufrad({ durchmesser: mass.durchmesser });
-  if (id === 'sand' || id === 'sand2' || id === 'sand3') return sandbad({ w, d, sandtiefe: mass.sandtiefe, zone: mass.zone });
+  if (id === 'sand' || id === 'sand2' || id === 'sand3') return sandbad({ w, d, sandtiefe: mass.sandtiefe, zone: mass.zone, halbdeckel: mass.halbdeckel });
   if (id === 'house') return haus({ w, d });
   if (id.startsWith('hide')) return versteck({ w, d });
   if (id === 'cork') return korkgang({ w, d });

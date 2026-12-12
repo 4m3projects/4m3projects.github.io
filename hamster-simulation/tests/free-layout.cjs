@@ -55,3 +55,35 @@ test('A complete free plan survives spreading and moving in',()=>{
  assert.ok(H.safe(s));
  assert.equal(H.moveFree(s,'house',30,20),false);
 });
+test('Small bowls can be bought independently and only placed sand counts',()=>{
+ const s=H.initial();Object.assign(s,{species:'robo',stage:2,purchasedHousing:true,vent:true,length:160,width:65,height:60});
+ for(const id of ['sand-medium-covered','sand2-medium','sand3-dwarf'])assert.ok(H.addToCart(s,id).ok);
+ assert.deepEqual(H.sandProgress(s,'cart'),{area:2000,target:2000,missing:0,missingPercent:0});
+ assert.equal(H.sandArea(s),0);
+ assert.ok(H.orderCart(s).ok);
+ assert.equal(H.sandArea(s),0);
+ assert.ok(H.coveredSand(s,'sand'));assert.equal(H.safe(s).sandCovers.sand,true);
+ assert.ok(H.moveFree(s,'sand',20,18));
+ assert.deepEqual(H.sandProgress(s),{area:800,target:2000,missing:1200,missingPercent:60});
+ assert.ok(H.moveFree(s,'sand2',60,18));assert.equal(H.sandProgress(s).missingPercent,20);
+ assert.ok(H.moveFree(s,'sand3',100,18));assert.equal(H.sandProgress(s).missingPercent,0);
+ assert.equal(H.checks(s).find(x=>x.title==='Groß genug zum Sandbaden').ok,true);
+ assert.ok(H.remove(s,'sand2'));assert.equal(H.sandProgress(s).missingPercent,40);
+});
+test('One large covered bowl counts and legacy extra bowls retain their original sizes',()=>{
+ const s=H.initial();Object.assign(s,{species:'robo',stage:2,purchasedHousing:true,length:160,width:65,height:60,vent:true});
+ assert.ok(H.addToCart(s,'sand-wide-covered').ok);assert.ok(H.orderCart(s).ok);
+ assert.ok(H.moveFree(s,'sand',30,20));assert.equal(H.sandProgress(s).missing,0);
+ assert.deepEqual(H.safe(s).sandExtras,{});
+ const l=H.initial();delete l.sandExtras;delete l.sandCovers;
+ assert.deepEqual(H.itemSize(H.safe(l),'sand2'),[25,40]);assert.deepEqual(H.itemSize(H.safe(l),'sand3'),[20,20]);
+});
+test('A half-covered tray at the wall counts only with a usable open approach',()=>{
+ const s=H.initial();Object.assign(s,{species:'robo',stage:2,purchasedHousing:true,length:160,width:65,height:60,vent:true});
+ for(const id of ['sand-wide-covered','item-hide'])assert.ok(H.addToCart(s,id).ok);
+ assert.ok(H.orderCart(s).ok);
+ assert.ok(H.moveFree(s,'sand',25,45));assert.equal(H.sandArea(s),2000);
+ assert.ok(H.moveFree(s,'hide',58.5,59));
+ assert.deepEqual(H.inaccessibleBaths(s),['sand']);assert.equal(H.sandArea(s),0);
+ assert.ok(H.moveFree(s,'hide',75,59));assert.equal(H.sandArea(s),2000);
+});

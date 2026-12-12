@@ -20,7 +20,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const inset=(o,x,y=x)=>[[o.left+x,o.back+y],[o.right-x,o.back+y],[o.right-x,o.front-y],[o.left+x,o.front-y]];
 function geometry(){
  const L=state.length,W=state.width,z=state.depth;
- return H.rects(state).map(o=>({...o,h:o.id==='house'?6:o.id==='digbox'?8:o.id.startsWith('sand')?3:4,z}));
+ return H.rects(state).map(o=>({...o,covered:H.coveredSand(state,o.id),h:o.id==='house'?6:o.id==='digbox'?8:o.id.startsWith('sand')?3:4,z}));
 }
 function display(){
  if(!state)return;
@@ -84,18 +84,18 @@ function display(){
   }
   waypoints=[{x:L*.15,y:W*.77},{x:L*.72,y:W*.8},{x:L*.81,y:W*.26},{x:L*.32,y:W*.33}];
   // Zwischendurch läuft der Hamster ins Laufrad und wälzt sich im Sand.
-  const sand=fittings.find(o=>o.id.startsWith("sand")),wheel=fittings.find(o=>o.id==="wheel");
+  const sand=fittings.find(o=>o.id.startsWith("sand")&&entryFor(o)),wheel=fittings.find(o=>o.id==="wheel");
   if(sand)waypoints.splice(1,0,{act:sand.id});if(wheel)waypoints.splice(4,0,{act:wheel.id});
   if(entrance)waypoints.push({...entrance,door:true});
  }
  let petLayer=null;
  const bowl=(g,x,y,z)=>{
   if(!flat)g.append(cx(x,y,z+.25,2.85,1.35,'#47736d'));
-  g.append(cx(x,y,z+(flat?0:.65),2.85,flat?2.55:1.55,'#c7e9dd',{stroke:'#376961','stroke-width':.42}),
-    cx(x,y,z+(flat?0:.65),2.15,flat?1.83:1.10,'#78bcc4'));
+  g.append(cx(x,y,z+(flat?0:.65),2.85,flat?2.85:1.55,'#c7e9dd',{stroke:'#376961','stroke-width':.42}),
+    cx(x,y,z+(flat?0:.65),2.15,flat?2.15:1.10,'#78bcc4'));
  };
  const art=(o)=>{
-  const {id,x,y,w,d,left,back,front}=o;
+  const {id,x,y,w,d,left,right,back,front}=o;
   const g=node('g',{'data-furniture':id,'data-depth':project(x,y)[1]});
   if(id==='house'){
    const roof=inset(o,.6),top=Z+(flat?0:.22), rim=hatch(o);
@@ -116,6 +116,11 @@ function display(){
      poly(p(inner,floor),fill,{stroke:'#815e42','stroke-width':.32,'stroke-linejoin':'round'}));
    for(let j=0;j<20;j++){const u=(j*7%21+2)/24,v=(j*13%19+2)/22;g.append(cx(left+u*w,back+v*d,floor,dig?.66:.43,.32,j%2?'#fff5ce':'#a87944',{opacity:.7}));}
    g.append(line([...outer[3],lip],[...outer[2],lip],dig?'#b9865a':'#d4b28a',.75));
+   if(o.covered){
+    const high=lip+8,mid=(back+front)/2;
+    for(const xx of [left+.7,right-.7])for(const yy of [back+.7,mid-.7])g.append(line([xx,yy,lip],[xx,yy,high],'#775235',.8));
+    g.append(poly(p([[left,back],[right,back],[right,mid],[left,mid]],high),'#b58353',{'fill-opacity':flat?.79:1,stroke:'#785331','stroke-width':.55,'data-sand-cover':''}));
+   }
   }else if(id==='cork'){
    g.setAttribute('data-placement','buried');
    g.append(cx(x,y,Z,Math.min(w*.38,5.6),Math.min(d*(flat?.32:.23),4.3),'#98613c',{stroke:'#704931','stroke-width':.8}),
@@ -256,6 +261,7 @@ function doorTrip(){
 }
 // Freier Platz direkt neben Laufrad oder Sandbad, möglichst vorn an der Öffnung.
 function entryFor(o){
+ if(o.covered)return H.coveredEntry(state,o,furnishing);
  const c=[{x:o.x,y:o.front+1.4},{x:o.left-1.4,y:o.y},{x:o.right+1.4,y:o.y},{x:o.x,y:o.back-1.4}];
  return c.find(p=>p.x>1&&p.x<state.length-1&&p.y>1&&p.y<state.width-1&&!blocked(p.x,p.y))||null;
 }
@@ -296,12 +302,12 @@ function setView(v){
 const api3d={
  snapshot:()=>state&&{location,phase,act,from,to,k:phaseDuration?elapsed/phaseDuration:1,duration:phaseDuration},
  houseClicked:()=>doorTrip(),
- sandDepth:s=>H.sandOptions[s.sandSize]?.depth||5
+ sandDepth:(s,key)=>H.sandDepth(s,key)
 };
 function use3d(){
  if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;cameraTools.hidden=false;turn.hidden=true;setPan(schieben);real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
  if(real3dFailed||loading3d)return;
- loading3d=import('./3d/gehege3d.min.js?v=5').then(m=>m.start(box3d,api3d)).then(r=>{
+ loading3d=import('./3d/gehege3d.min.js?v=6').then(m=>m.start(box3d,api3d)).then(r=>{
   real3d=r;loading3d=null;if(view==='3d'&&state)use3d();else r.active(false);
  },e=>{real3dFailed=true;loading3d=null;console.warn('3D-Ansicht nicht verfügbar, zeige die gezeichnete Ansicht.',e);});
 }

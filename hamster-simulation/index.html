@@ -13,8 +13,8 @@
 <meta property="og:image" content="https://4m3projects.github.io/bilder/teilen/hamster-simulation.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="Hamsterheim 4M3: ein Hamster neben einem eingerichteten Gehege">
-<link rel="stylesheet" href="style.css?v=13">
-<script defer src="shared/saved-games.js?v=7"></script><script defer src="model.js?v=8"></script><script defer src="habitat.js?v=15"></script><script defer src="product-preview.js?v=1"></script><script defer src="app.js?v=14"></script>
+<link rel="stylesheet" href="style.css?v=14">
+<script defer src="shared/saved-games.js?v=7"></script><script defer src="model.js?v=9"></script><script defer src="habitat.js?v=17"></script><script defer src="product-preview.js?v=2"></script><script defer src="app.js?v=15"></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -39,7 +39,8 @@
 <symbol id="slate" viewBox="0 0 100 85"><path d="M8 53l15-21 33-11 38 16-10 23-38 9z" fill="#68747a"/><path d="M8 53l38 16 38-9 10-23-1 13-9 20-38 8-38-16z" fill="#424e54"/><path d="M22 51l37-14m-13 22 35-13" stroke="#909b9e" stroke-width="3"/></symbol>
 <symbol id="digbox" viewBox="0 0 100 85"><path d="M12 36l18-15h58L75 36z" fill="#b88750"/><path d="M12 36h63v33H12z" fill="#dbeceb" fill-opacity=".72" stroke="#79958b" stroke-width="3"/><path d="M15 52q14-5 25 0t32-1v15H15z" fill="#d9af66"/><path d="M75 36l13-15v32L75 69z" fill="#ae7d43"/><g fill="#f3d9a1"><circle cx="23" cy="57" r="2"/><circle cx="32" cy="52" r="2"/><circle cx="44" cy="59" r="3"/><circle cx="57" cy="55" r="2"/><circle cx="65" cy="61" r="2"/></g></symbol>
 <symbol id="hazel" viewBox="0 0 100 85"><path d="M12 63c21-10 48-15 76-28m-71 32c19-8 39-12 66-23" stroke="#997548" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M15 61q39-15 71-28" stroke="#c6a575" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M49 49q8-11 20-10" stroke="#805d38" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
-<symbol id="water" viewBox="0 0 100 85"><path d="M20 42l8 20q22 15 44 0l8-20" fill="#477b86"/><ellipse cx="50" cy="42" rx="30" ry="16" fill="#a9e3e1" stroke="#649fa4" stroke-width="5"/><path d="M34 42q11-7 25-3" stroke="#f7ffff" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
+<symbol id="sand-covered" viewBox="0 0 100 85"><use href="#sand"/><path d="M11 41v-13q0-16 39-16t39 16v13h-6V31H17v10z" fill="#825637"/><path d="M12 30q0-19 38-20t38 20z" fill="#c29460" stroke="#825637" stroke-width="3"/><path d="M23 23h54" stroke="#e0b37f" stroke-width="2"/></symbol>
+<symbol id="water" viewBox="0 0 100 85"><circle cx="50" cy="43" r="32" fill="#477b86"/><circle cx="50" cy="40" r="29" fill="#a9e3e1" stroke="#649fa4" stroke-width="5"/><path d="M32 37q12-8 26-4M39 54q12 4 22-1" stroke="#f3ffff" stroke-width="3" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="ui-cart" viewBox="0 0 24 24"><path d="M3 4h3l3 11h10l2-7H7m2 7-1 3h12"/><circle cx="10" cy="21" r="1.25"/><circle cx="18" cy="21" r="1.25"/></symbol>
 <symbol id="ui-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
 <symbol id="ui-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
@@ -54,7 +55,7 @@
   <section class="preview card" aria-labelledby="plan-title">
    <div class="card-head"><div><p class="eyebrow">DEIN BAUPLAN</p><h2 id="plan-title">Gehege</h2></div><div class="views" aria-label="Ansicht"><button data-view="2d">2D</button><button data-view="3d">3D</button><select id="side-view" aria-label="Seitenansicht"><option value="">Seite …</option><option value="front">Vorne</option><option value="back">Hinten</option><option value="left">Links</option><option value="right">Rechts</option></select></div></div>
    <div id="scene"><div id="waiting-plan" class="waiting-plan"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ui-cart"></use></svg><strong>Hier entsteht dein Gehege</strong><p>Bestelle im Laden ein passendes Gehege. Erst dann öffnet sich der Bauplan.</p></div><div id="board" aria-label="Stellplätze im Gehege"></div><div id="elevation" hidden></div></div><div class="camera" id="camera" aria-label="Bauplan-Werkzeuge"><button id="zoom-out" aria-label="Verkleinern" title="Verkleinern">−</button><button id="zoom-in" aria-label="Vergrößern" title="Vergrößern">+</button><button id="pan-toggle" aria-pressed="false" title="Bauplan verschieben">Verschieben</button><button id="camera-reset" title="Ansicht einpassen">Einpassen</button><button id="rotate-left" aria-label="Nach links drehen" title="Nach links drehen">↶</button><button id="rotate-right" aria-label="Nach rechts drehen" title="Nach rechts drehen">↷</button></div>
-   <p class="measure" id="measure"></p><p id="place-tip" class="compact" aria-live="polite"></p>
+   <p class="measure" id="measure"></p><div id="plan-sand-progress" aria-live="polite"></div><p id="place-tip" class="compact" aria-live="polite"></p>
   </section>
   <div class="side"><aside class="benny card"><img src="assets/andy.webp" alt="" width="68" height="68"><div><strong>Andy erklärt</strong><p id="benny"></p></div></aside>
   <section class="work card" id="work" aria-labelledby="work-title"><h2 id="work-title" tabindex="-1"></h2><div id="form"></div><div id="checks"></div></section></div>

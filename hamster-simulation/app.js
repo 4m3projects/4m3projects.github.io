@@ -1,4 +1,5 @@
 (()=>{'use strict';
+const lidGuide='https://hamsterrettung-nord.jimdofree.com/ratgeber/sandbad/';
 const H=HamsterHome,S=FourM3Saves,$=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const project='hamster-simulation',game='hamsterheim',url='https://4m3projects.github.io/hamster-simulation/';
 const q=new URLSearchParams(location.search),requested=q.get('save');
@@ -186,7 +187,7 @@ function elevation(){
    if(!bed||!groundBed||y<surface)svg.append(rect(x-width*.4,y-2,width*.8,4,'#a77449',{rx:1}));
   }
   const buried=groundBed&&under;
-  const use=svgEl('use',{href:'#'+H.furniture[item].icon,x:x-width/2,y:(buried?surface+8:y)-zh*.88,width,height:zh});
+  const use=svgEl('use',{href:'#'+(bath&&H.coveredSand(s,item)?'sand-covered':H.furniture[item].icon),x:x-width/2,y:(buried?surface+8:y)-zh*.88,width,height:zh});
   svg.append(use);
   if(buried){svg.append(svgEl('path',{d:`M${x-width*.34} ${surface+2}q7 -10 14 0v7h-14z`,fill:'#573c2b'}));}
   if(item==='digbox'&&s.moved&&s.view==='front'){
@@ -225,7 +226,7 @@ function updatePlan(){
   const item=r.id,b=button('',()=>{});b.className='free-piece';b.dataset.piece=item;
   b.setAttribute('aria-label',H.furniture[item].name+' – anklicken für Optionen oder mit Pfeiltasten verschieben');b.title=H.furniture[item].name;
   positionPiece(b,r);
-  const group=el('span',undefined,'piece');group.append(icon(H.furniture[item].icon));
+  const group=el('span',undefined,'piece');group.append(icon(H.coveredSand(s,item)?'sand-covered':H.furniture[item].icon));
   if(item==='house'&&s.waterOnHouse){const bowl=icon('water');bowl.classList.add('roof-bowl');group.append(bowl);}
   if(s.supports.includes(item)&&!s.bedding)group.append(el('span',undefined,'stilts'));
   b.append(group);b.disabled=s.stage!==2;b.onclick=()=>{if(!aim&&!panning&&s.stage===2)openEquipment(item);};
@@ -240,8 +241,7 @@ function updatePlan(){
  }
  if(s.moved){const pet=icon('hamster',H.species[s.species].color);pet.id='resident';board.append(pet);}
  $('#measure').textContent=`${s.length} × ${s.width} × ${s.height} cm · ${format(s.length*s.width/10000)} m²`;
- const activeSand=H.sandArea(s);
- if(activeSand)$('#measure').textContent+=` · Sand: ${activeSand.toLocaleString('de-DE')} cm²`;
+ const fill=$('#plan-sand-progress');fill.replaceChildren();if(s.stage>=2)fill.append(sandMeter('placed','Aufgestellt'));
  if(s.bedding)$('#measure').textContent+=' · Buddeleinstreu getrennt';
 
  $('#place-tip').textContent=status||(aim?`${H.furniture[aim].name}: Tippe auf die gewünschte Stelle. Mit Esc brichst du ab.`:'')||(s.bedding?s.depth+' cm Einstreu im Buddelbereich':s.stage===2?(board.hidden?'Zum Platzieren: 2D oder 3D wählen.':'Teil aus dem Schrank wählen oder vorhandene Einrichtung ziehen.'):'Innenmaße in Zentimetern');
@@ -270,19 +270,23 @@ function guide(){
  'Geschafft! Jetzt kann dein Hamster in Ruhe sein neues Zuhause erkunden. Wenn mal ein echter Hamster einziehen soll, besprich den Plan vorher mit seiner Pflegestelle.'
  ][s.stage];
 }
-function sandGuide(){
- const robo=s.species==='robo';
- const box=el('aside',undefined,'sand-guide');box.setAttribute('aria-label','Andy erklärt: Warum Sand wichtig ist');
- box.append(el('strong','Andy erklärt: Warum Sand wichtig ist'),
-  el('p','Im Sand kann sich der Hamster wälzen und sein Fell pflegen. Die tiefe, grabfähige Einstreu braucht er trotzdem für seine Gänge.'));
- if(robo){
-  box.append(el('p','Sand ist für Roborowskis ein natürlicher Untergrund. Deshalb planen wir im Spiel mindestens 2.000 cm² Sandfläche ein. Zwei getrennt aufgestellte Schalen mit je 25 × 40 cm reichen dafür; mehr Sandfläche ist freiwillig.'));
-  const current=H.sandArea(s);
-  box.append(el('p',`Aufgestellt: ${current.toLocaleString('de-DE')} cm² · Spielziel: 2.000 cm²`,'sand-target'));
-  const gauge=el('progress');gauge.max=2000;gauge.value=Math.min(current,2000);gauge.setAttribute('aria-label','Aufgestellte Sandfläche im Verhältnis zum Spielziel');box.append(gauge);
-  const a=el('a','Pflegestelle: Warum Roborowskis mehr Sandfläche nutzen');
-  a.href='https://www.hamsterhilfe-suedwest.net/optimale-haltung-fuer-roborowski-zwerghamster/';a.target='_blank';a.rel='noopener';box.append(a,button('Als Sprechblase ansehen',()=>playAndy([{pose:'explain',title:'Warum braucht ein Robo mehr Sand?',text:'Sand ist ein natürlicher Untergrund für Roborowskis. Zum Wälzen und für die Fellpflege braucht dein Hamster einen eigenen Sandbereich. Die tiefe Einstreu für seine Gänge kommt extra dazu.'}])));
- }
+const cm=n=>n.toLocaleString('de-DE')+' cm²';
+function sandMeter(where,label){
+ const p=H.sandProgress(s,where),row=el('div',undefined,'sand-meter');
+ const line=el('strong',label+': '+cm(p.area)+' von '+cm(p.target));row.append(line);
+ const status=el('span',p.missing?'Es fehlen '+p.missingPercent+' % ('+cm(p.missing)+').':where==='placed'?'Spielziel erreicht.':'Genug Sandfläche zum Aufstellen.');
+ const gauge=el('progress');gauge.max=p.target;gauge.value=Math.min(p.target,p.area);gauge.setAttribute('aria-label',label+': Fläche für das Spielziel');
+ row.append(gauge,status);if(where==='placed'&&H.inaccessibleBaths(s).length)row.append(el('span','Zugang am Halbdeckelbad freilassen. Versperrte Schalen zählen nicht.'));return row;
+}
+function sandGuide(where='placed'){
+ const box=el('aside',undefined,'sand-guide');box.setAttribute('aria-label','Andy erklärt: Sandfläche und Halbdeckel');
+ const a=el('a','Pflegestelle: Sandbad teilweise überdachen');a.href=lidGuide;a.target='_blank';a.rel='noopener';
+ box.append(el('strong','Andy erklärt: Sandbäder ergänzen sich'),
+  el('p','Ein großes Bad oder mehrere passende Schalen: Die nutzbaren Innenflächen zählen zusammen. Für das Spiel zählt Sand erst, wenn die Schalen im Gehege stehen. Tiefe Buddeleinstreu kommt zusätzlich dazu.'),
+  sandMeter('placed','Aufgestellt'));
+ if(where==='cart')box.append(sandMeter('cart','Mit deiner Bestellung verfügbar'));
+ box.append(el('p','Ein Halbdeckel schafft einen geschützten Rückzugsplatz im Sand. Die andere Hälfte bleibt offen, und der Hamster muss bequem darunter und wieder herauskommen. Der Deckel verändert die nutzbare Sandfläche nicht.'),a,
+  button('Als Sprechblase ansehen',()=>playAndy([{pose:'explain',title:'Klein oder groß?',text:'Du kannst mehrere Sandschalen kombinieren. Die Anzeige zeigt, wie viel Sandfläche noch fehlt. Unter einem Halbdeckel liegt ein geschützter Platz im Sand; die andere Hälfte bleibt zum Einsteigen und Wälzen offen.'}])));
  return box;
 }
 function itemHint(item){
@@ -334,6 +338,7 @@ plan.addEventListener('click',e=>{
  }
 },true);
 plan.addEventListener('pointerdown',e=>{
+ placementClick=null;
  const floor=e.target.closest('.free-floor'),item=e.target.closest('[data-piece]')?.dataset.piece;
  if(!floor||panning||s.stage!==2||!e.isPrimary||e.button!==0||(!aim&&!item))return;
  const point=boardPoint(floor,e.clientX,e.clientY);if(!point)return;
@@ -373,7 +378,7 @@ function equipmentFields(item){
  const area=el('div',undefined,'equipment-fields');
  if(['wheel','sand','sand2','sand3'].includes(item)){
   const own=H.owned(s,item);
-  const choice=item==='wheel'?`Ø ${s.diameter} cm innen`:(item==='sand'?H.sandOptions[s.sandSize]?.name||'':H.furniture[item].name);
+  const choice=item==='wheel'?`Ø ${s.diameter} cm innen`:H.sandOptions[H.sandKind(s,item)].name+(H.coveredSand(s,item)?' mit Halbdeckel':'');
   area.append(el('p',own?'Vorhanden: '+choice+' · Für eine andere Größe bestellst du die passende Variante.':'Noch nicht bestellt.'),button(item==='wheel'?'Laufräder im Laden':'Sandbäder im Laden',()=>switchDialog(()=>openShop(categoryFor(item)))));
  }
  return area;
@@ -413,13 +418,11 @@ function listCard(route,expanded=false){
 function productDetail(p){
  if(p.offer){const [l,w,h]=p.offer.size;return `${l} × ${w} × ${h} cm innen · ${format(l*w/10000)} m² · gesicherter Gitterdeckel`;}
  if(p.diameter)return `${p.diameter} cm Innendurchmesser · geschlossene Lauffläche ohne Sprossen.`;
- if(p.key==='sand2')return '25 × 40 cm innen · 1.000 cm². Separat aufstellbar und zusätzlich zur ersten Schale zu bestellen.';
- if(p.key==='sand3')return '20 × 20 cm innen · 400 cm². Freiwillige Ergänzung. Kein Ersatz für die tiefe Buddeleinstreu.';
  if(p.sandSize){
-  const a=H.sandOptions[p.sandSize];
-  if(p.sandSize==='tray')return '25 × 40 cm innen · 1.000 cm². Für den Robo im Spiel mit einer zweiten Schale ergänzen.';
-  if(p.sandSize==='pair')return 'Zwei nebeneinanderliegende Schalen, zusammen 50 × 40 cm Sandfläche. Die tiefe Einstreu bleibt getrennt.';
-  return a.size?`${a.size.join(' × ')} cm · etwa ${a.depth} cm Sandtiefe im Spiel.`:'Eine eigene Reihe mit Badesand. Der tiefe Buddelbereich bleibt getrennt.';
+  const a=H.sandOptions[p.sandSize],n=H.bowlArea(s,p.key,p.sandSize);
+  if(!a.size)return 'Eine Sandzone für alte Spielstände.';
+  const target=H.sandTarget(s);
+  return `${a.size.join(' × ')} cm innen · ${cm(n)} · ${n<target?'Ergänzt die Sandfläche, reicht allein für dieses Spielziel nicht.':'Deckt das Spielziel für Sandfläche allein.'}`;
  }
  if(p.reject)return p.key==='wheel'?'Offene Sprossen statt durchgehender Lauffläche.':'Mit Duftzusatz.';
  if(p.key==='bedding')return 'Unparfümiert. Damit kann dein Hamster stabile Gänge in der tiefen Einstreu anlegen.';
@@ -448,7 +451,7 @@ function openCabinet(){
  openDialog('Hamsterschrank',body);
 }
 function openShop(tab){
- let mode=tab;
+ let mode=tab,sandSlot='sand';
  const body=el('div',undefined,'shop'),nav=el('div',undefined,'shop-nav'),feedback=el('p','Alles hier bleibt im Spiel. Du brauchst weder Geld noch Punkte.','shop-feedback'),items=el('div',undefined,'shop-stock'),footer=el('div',undefined,'shop-footer');
  const title=el('h3',undefined,'shop-heading');
  feedback.setAttribute('role','status');
@@ -470,6 +473,7 @@ function openShop(tab){
     remove.setAttribute('aria-label',p.name+' aus dem Warenkorb entfernen');
     a.append(el('strong',p.name),remove);items.append(a);
    }
+   if(s.cart.some(id=>H.products[id]?.sandSize))items.append(sandMeter('cart','Mit deiner Bestellung verfügbar'));
    const order=button('Bestellen',()=>{
     const r=H.orderCart(s);
     if(!r.ok){tell('Andy: Nein. '+r.reason,true);explainAndy(r.reason);return;}
@@ -478,11 +482,19 @@ function openShop(tab){
    order.id='place-order';order.className='order';order.disabled=!s.cart.length;
    footer.append(el('span',s.cart.length+' im Warenkorb'),order);
   }else{
-   if(which==='sand')items.append(sandGuide());
-   for(const p of Object.values(H.products).filter(x=>x.category===which&&!x.legacy&&(s.species==='robo'||!(x.roboOnly||x.sandSize==='tray')))){
+   if(which==='sand'){
+    items.append(sandGuide('cart'));
+    const bowls=el('div',undefined,'sand-slots');bowls.setAttribute('role','group');bowls.setAttribute('aria-label','Sandschale auswählen');
+    for(const [i,key] of H.sandKeys.entries()){
+     const b=button('Schale '+(i+1),()=>{sandSlot=key;draw('sand');items.querySelector('[aria-pressed=true]')?.focus();});
+     b.setAttribute('aria-pressed',String(key===sandSlot));bowls.append(b);
+    }
+    items.append(bowls);
+   }
+   for(const p of Object.values(H.products).filter(x=>x.category===which&&!x.legacy&&!x.covered&&(which!=='sand'||x.key===sandSlot))){
     const card=el('article',undefined,'shop-card');
-    const have=H.bought(s,p),pending=s.cart.includes(p.id);
-    const inspect=button('Ansehen',()=>detail(p));inspect.dataset.product=p.id;
+    const have=H.bought(s,p)||H.bought(s,H.products[p.id+'-covered']||p),pending=s.cart.includes(p.id)||s.cart.includes(p.id+'-covered');
+    const inspect=button('Ansehen',()=>detail(s.cart.includes(p.id+'-covered')||H.bought(s,H.products[p.id+'-covered']||p)&&!H.bought(s,p)?H.products[p.id+'-covered']:p));inspect.dataset.product=p.id;
     inspect.setAttribute('aria-label',p.name+' ansehen');
     if(['sand','sand2','sand3'].includes(p.key))card.append(icon('sand'));
     else if(p.key==='wheel')card.append(icon('wheel'));
@@ -496,11 +508,17 @@ function openShop(tab){
   refreshShopLabels();
  }
  function detail(p){
-  const current=mode, reason=H.offered(s,p),have=H.bought(s,p),pending=s.cart.includes(p.id);
+  const current=mode, backId=p.id.replace(/-covered$/,''), reason=H.offered(s,p),have=H.bought(s,p),pending=s.cart.includes(p.id);
   title.textContent=p.name;items.replaceChildren();footer.replaceChildren();
   const panel=el('article',undefined,'product-detail');
   const preview=HamsterPreview.create(p,s,H,el,button);
-  panel.append(button('← Zurück zur Auswahl',()=>draw(current,p.id)),preview,el('p',productDetail(p)));
+  panel.append(button('← Zurück zur Auswahl',()=>draw(current,backId)),preview,el('p',productDetail(p)));
+  if(p.sandSize&&!p.legacy){
+   const variant=H.products[p.covered?backId:backId+'-covered'];
+   const toggle=button('Halbdeckel',()=>{detail(variant);items.querySelector('.sand-cover-toggle')?.focus();});toggle.className='sand-cover-toggle';
+   toggle.setAttribute('aria-pressed',String(p.covered));
+   panel.append(toggle,el('p',p.covered?'Die hintere Hälfte bietet Deckung. Lass vor der offenen Hälfte oder seitlich davon genug Platz, damit der Hamster hinein- und herauskommt.':'Optional: Ein Halbdeckel bietet Deckung, ohne das Sandbad ganz zu verschließen.'));
+  }
   if(H.heavy.includes(p.key))panel.append(el('p','Andy: Stell dieses Teil auf sichere Stützen, bevor Einstreu hineinkommt.'));
   if(reason){
    const why=el('p','Andy: '+reason,'product-warning');
