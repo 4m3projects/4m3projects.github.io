@@ -91,11 +91,11 @@ function display(){
  let petLayer=null;
  const bowl=(g,x,y,z)=>{
   if(!flat)g.append(cx(x,y,z+.25,2.85,1.35,'#47736d'));
-  g.append(cx(x,y,z+(flat?0:.65),2.85,flat?2.55:1.55,'#c7e9dd',{stroke:'#376961','stroke-width':.42}),
-    cx(x,y,z+(flat?0:.65),2.15,flat?1.83:1.10,'#78bcc4'));
+  g.append(cx(x,y,z+(flat?0:.65),2.85,flat?2.85:1.55,'#c7e9dd',{stroke:'#376961','stroke-width':.42}),
+    cx(x,y,z+(flat?0:.65),2.15,flat?2.15:1.10,'#78bcc4'));
  };
  const art=(o)=>{
-  const {id,x,y,w,d,left,back,front}=o;
+  const {id,x,y,w,d,left,right,back,front}=o;
   const g=node('g',{'data-furniture':id,'data-depth':project(x,y)[1]});
   if(id==='house'){
    const roof=inset(o,.6),top=Z+(flat?0:.22), rim=hatch(o);

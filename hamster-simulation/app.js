@@ -338,6 +338,7 @@ plan.addEventListener('click',e=>{
  }
 },true);
 plan.addEventListener('pointerdown',e=>{
+ placementClick=null;
  const floor=e.target.closest('.free-floor'),item=e.target.closest('[data-piece]')?.dataset.piece;
  if(!floor||panning||s.stage!==2||!e.isPrimary||e.button!==0||(!aim&&!item))return;
  const point=boardPoint(floor,e.clientX,e.clientY);if(!point)return;
