@@ -1,0 +1,10 @@
+# Hamsterheim: das Gehege einrichten
+
+1. **Laden:** Wähle die Hamsterart und öffne einen Artikel mit „Ansehen“. Die drehbare Vorschau und Andys Hinweise zeigen, ob er passt. Bei schweren Teilen kannst du die Stützen ein- und ausblenden.
+2. **Warenkorb:** „In den Warenkorb“ reserviert den Artikel nur. Erst „Bestellen“ öffnet den Gehegeplan oder legt Zubehör in den Hamsterschrank. Geld und Punkte gibt es dafür nicht.
+3. **Hamsterschrank:** „Ins Gehege stellen“ wählen, dann die gewünschte Stelle auf dem Boden antippen. Auch im Schrägblick („3D“) lässt sich der Boden anklicken. Später kannst du ein Teil direkt ziehen oder erst antippen und die Optionen öffnen.
+4. **Gehege:** Bei Bedarf Stützen setzen, dann Einstreu verteilen und den Hamster einziehen lassen. Möbel bleiben an ihren gewählten Zentimeterkoordinaten, auch in der WebGL-Ansicht nach dem Einzug. Futter und Kühlbox sind schon Vorratsartikel, aber noch keine tägliche Pflegefunktion.
+
+**Tastatur:** Nach „Ins Gehege stellen“ springt der Fokus in den Bauplan. Pfeiltasten bewegen die Vorschau, Enter platziert, Esc bricht ab. Ein vorhandenes Teil lässt sich fokussieren und dann per Pfeiltasten um 1 cm (mit Umschalt um 5 cm) verschieben. Enter öffnet seine Optionen.
+
+**Für die Entwicklung:** `model.js` verwaltet eigenständige Platzierungen in `free` (Mittelpunkt in Zentimetern); alte Slot-Spielstände bleiben lesbar und behalten ihre Positionen. `rects()` ist die gemeinsame Geometrie für Plan, Seitenansicht und bewohntes Gehege. `product-preview.js` rendert die Produktmodelle ohne externe Dateien oder eigenen WebGL-Kontext. Modelltests: `node --test hamster-simulation/tests/free-layout.cjs` im Repository-Stamm.

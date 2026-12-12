@@ -20,15 +20,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const inset=(o,x,y=x)=>[[o.left+x,o.back+y],[o.right-x,o.back+y],[o.right-x,o.front-y],[o.left+x,o.front-y]];
 function geometry(){
  const L=state.length,W=state.width,z=state.depth;
- return state.slots.flatMap((id,i)=>{
-  if(!id)return [];
-  const footprint=H.footprint(state,id,i)||[i], xs=footprint.map(k=>k%4),ys=footprint.map(k=>Math.floor(k/4));
-  const l=L/4*Math.min(...xs),r=L/4*(1+Math.max(...xs)),t=W/3*Math.min(...ys),b=W/3*(1+Math.max(...ys));
-  const [ww,dd]=H.itemSize(state,id)||(id==='sand'?[r-l,b-t]:[12,12]);
-  const w=Math.min(r-l-2,ww),d=Math.min(b-t-2,dd),x=(l+r)/2,y=(t+b)/2;
-  return [{id,x,y,w,d,h:id==='house'?6:id==='digbox'?8:id.startsWith('sand')?3:4,z,
-    left:x-w/2,right:x+w/2,back:y-d/2,front:y+d/2}];
- });
+ return H.rects(state).map(o=>({...o,h:o.id==='house'?6:o.id==='digbox'?8:o.id.startsWith('sand')?3:4,z}));
 }
 function display(){
  if(!state)return;
@@ -77,7 +69,7 @@ function display(){
  }
  const fittings=geometry();furnishing=fittings;
  house=fittings.find(o=>o.id==='house');
- const fit=state.slots.some(Boolean);
+ const fit=fittings.length>0;
  const entrance=house?hatch(house):null;
  if(!location){
   const preferred={x:L*.14,y:W-1.6,z:Z};
@@ -92,8 +84,8 @@ function display(){
   }
   waypoints=[{x:L*.15,y:W*.77},{x:L*.72,y:W*.8},{x:L*.81,y:W*.26},{x:L*.32,y:W*.33}];
   // Zwischendurch läuft der Hamster ins Laufrad und wälzt sich im Sand.
-  const visits=fittings.filter(o=>o.id==='wheel'||o.id.startsWith('sand')).map(o=>({act:o.id}));
-  waypoints.splice(1,0,...visits.slice(0,1));waypoints.splice(4,0,...visits.slice(1,2));
+  const sand=fittings.find(o=>o.id.startsWith("sand")),wheel=fittings.find(o=>o.id==="wheel");
+  if(sand)waypoints.splice(1,0,{act:sand.id});if(wheel)waypoints.splice(4,0,{act:wheel.id});
   if(entrance)waypoints.push({...entrance,door:true});
  }
  let petLayer=null;
