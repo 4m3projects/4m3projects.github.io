@@ -80,11 +80,24 @@ export async function create(canvas) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: grassTex }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-  const dirtTex = canvasTexture(128, 256, (c, w, h) => {
-    speckle(c, w, h, '#b88d55', ['#a97f4b', '#c69c62', '#9c7444', '#d0a86e', '#8f6a3e'], 900, 3);
-    c.fillStyle = '#9c754555'; c.fillRect(w * .12, 0, w * .05, h); c.fillRect(w * .83, 0, w * .05, h);
-  });
-  const vergeTex = canvasTexture(64, 128, (c, w, h) => speckle(c, w, h, '#7b6c45', ['#6c5f3c', '#8a7a4f', '#5e6a35', '#71803f'], 400, 5));
+  // Fein verdichteter Waldboden: schwache Farbvariation statt großer, harter Flecken.
+  // Das periodische Profil hält die Kachelränder nahtlos; Mipmaps glätten die Ferne.
+  function soilTexture(base, seed) {
+    return canvasTexture(256, 256, (c, w, h) => {
+      const r = rng(seed), pixels = c.createImageData(w, h);
+      for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+        const u = x / w * TAU, v = y / h * TAU;
+        const shade = Math.sin(2 * u + v) * 1.8 + Math.cos(3 * v - u) * 1.3 + (r() - .5) * 20;
+        pixels.data[i] = base[0] + shade;
+        pixels.data[i + 1] = base[1] + shade;
+        pixels.data[i + 2] = base[2] + shade * .85;
+        pixels.data[i + 3] = 255;
+      }
+      c.putImageData(pixels, 0, 0);
+    });
+  }
+  const dirtTex = soilTexture([168, 151, 123], 3);
+  const vergeTex = soilTexture([122, 113, 81], 5);
   const waterTex = canvasTexture(128, 128, (c, w, h) => {
     c.fillStyle = '#2e7d93'; c.fillRect(0, 0, w, h); const r = rng(11);
     for (let i = 0; i < 70; i++) { c.strokeStyle = i % 3 ? '#5aa7b866' : '#c6ece899'; c.lineWidth = 1.5; const x = r() * w, y = r() * h, l = 8 + r() * 18; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 3, x + l, y); c.stroke(); }
@@ -92,8 +105,8 @@ export async function create(canvas) {
   const mats = {
     road: new THREE.MeshLambertMaterial({ map: dirtTex }),
     verge: new THREE.MeshLambertMaterial({ map: vergeTex }),
-    water: new THREE.MeshPhongMaterial({ map: waterTex, shininess: 70, specular: '#d8f4ff', transparent: true, opacity: .93 }),
-    bank: new THREE.MeshLambertMaterial({ color: '#4d5a3c' }),
+    water: new THREE.MeshPhongMaterial({ map: waterTex, shininess: 38, specular: '#a4cbd0' }),
+    bank: new THREE.MeshLambertMaterial({ color: '#777357', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     wood: new THREE.MeshLambertMaterial({ vertexColors: true }),
     checker: new THREE.MeshLambertMaterial({ map: canvasTexture(16, 2, (c) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#f7eed2' : '#4c4433'; c.fillRect(i, j, 1, 1); } }, false) }),
     post: new THREE.MeshLambertMaterial({ color: '#6d472a' })
@@ -153,15 +166,18 @@ export async function create(canvas) {
     for (let q = 0; q < 2; q++) { const line = ribbon(at - .3 + q * .38, at + .1 + q * .38, .4, () => [-R.width, R.width, .022], mats.checker, 0); line.geometry.attributes.uv.array.set([0, q * .5, 1, q * .5, 0, q * .5 + .5, 1, q * .5 + .5]); courseGroup.add(line); }
     gates.push({ at, g, label });
   }
+  // Separate die Oberfläche vom Rennboden. Früher lagen beide Uferbänder
+  // exakt auf der Rennbahn (.012): Beim Vorbeilaufen flimmerten die Pixel.
+  const bankY = .019, waterY = .03;
   function water(h) {
     poolsOfWater.push(h);
     const step = .5;
-    courseGroup.add(ribbon(h.at - .1, h.end + .1, step, s => { const [l, r] = R.edges(h, s); return [l - .35, r + .35, .012]; }, mats.bank, .25));
-    courseGroup.add(ribbon(h.at, h.end, step, s => { const [l, r] = R.edges(h, s); return [l, r, .03]; }, mats.water, .22, 4));
+    courseGroup.add(ribbon(h.at - .1, h.end + .1, step, s => { const [l, r] = R.edges(h, s); return [l - .3, r + .3, bankY]; }, mats.bank, .25));
+    courseGroup.add(ribbon(h.at, h.end, step, s => { const [l, r] = R.edges(h, s); return [l, r, waterY]; }, mats.water, .22, 4));
   }
   function river(h, from, to) {
-    courseGroup.add(ribbon(from - .25, to + .25, .5, () => [-38, 38, .012], mats.bank, .25));
-    const w = ribbon(from, to, .5, () => [-38, 38, .03], mats.water, .22, 4); courseGroup.add(w);
+    courseGroup.add(ribbon(from - .25, to + .25, .5, () => [-38, 38, bankY], mats.bank, .25));
+    const w = ribbon(from, to, .5, () => [-38, 38, waterY], mats.water, .22, 4); courseGroup.add(w);
     for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : -1, s = i % 4 < 2 ? from - .4 : to + .4; const reed = prop('Schilf', 1.3); place(reed, s + (i * .37 % 1.2) * (s < from ? -1 : 1), side * (R.width + 1.2 + (i * 1.7) % 9), 0, i); courseGroup.add(reed); }
   }
   function bank(h) {
