@@ -106,7 +106,7 @@ export async function create(canvas) {
     road: new THREE.MeshLambertMaterial({ map: dirtTex }),
     verge: new THREE.MeshLambertMaterial({ map: vergeTex }),
     water: new THREE.MeshPhongMaterial({ map: waterTex, shininess: 38, specular: '#a4cbd0' }),
-    bank: new THREE.MeshLambertMaterial({ color: '#777357', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+    bank: new THREE.MeshLambertMaterial({ color: '#777357' }),
     wood: new THREE.MeshLambertMaterial({ vertexColors: true }),
     checker: new THREE.MeshLambertMaterial({ map: canvasTexture(16, 2, (c) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? '#f7eed2' : '#4c4433'; c.fillRect(i, j, 1, 1); } }, false) }),
     post: new THREE.MeshLambertMaterial({ color: '#6d472a' })
