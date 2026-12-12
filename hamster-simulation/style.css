@@ -274,3 +274,12 @@ body.habitat-mode{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100d
  .workspace{grid-template-columns:minmax(0,1fr)}
  .preview #scene{height:clamp(145px,49dvh,196px);min-height:145px}
 }
+
+.sand-meter{display:grid;grid-template-columns:1fr;gap:.22rem;line-height:1.28;margin:.35rem 0;font-size:.81rem;color:#284435;min-width:0}
+.sand-meter strong{font-weight:750}
+.sand-meter progress{display:block;width:100%;height:.65rem;accent-color:#28785a;margin:0}
+#plan-sand-progress:not(:empty){border-radius:8px;background:#eef5e5;padding:.28rem .5rem;margin:.36rem 0}
+#plan-sand-progress .sand-meter{margin:0}
+.sand-slots{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.35rem}
+.sand-slots button[aria-pressed=true],.sand-cover-toggle[aria-pressed=true]{background:#dfefd6;border-color:#629371}
+.shop-stock>.sand-meter{grid-column:1/-1}

@@ -44,10 +44,23 @@ function model(p,s,H,legs){
    for(let i=0;i<a.length;i++){const j=(i+1)%a.length;poly([a[i],a[j],b[j],b[i]],'#e4b979');}
   }
   cube(-w/2,d/2-2,z,w,4,2,edge);cube(-1,d/2-.7,z,2,2,r+4,wood);
- }else if(key.startsWith('sand')||['digbox','water'].includes(key)){
-  const h=key==='digbox'?8:key==='water'?2.7:Math.max(4,H.sandOptions[p.sandSize]?.depth||5);
-  rim(w,d,z,h,key==='water'?'#568a99':wood,key==='water'?1:1.6);
-  cube(-w/2+1.6,-d/2+1.6,z,w-3.2,d-3.2,h-1.4,key==='water'?'#a1cfdf':sand);
+ }else if(key==='water'){
+  const radial=(r,h)=>Array.from({length:28},(_,i)=>[Math.cos(i/28*2*Math.PI)*r,Math.sin(i/28*2*Math.PI)*r,h]);
+  const base=radial(4.4,0),top=radial(6,3),inner=radial(4.9,3),surface=radial(4.4,2.1);
+  poly(surface,'#a1cfdf');
+  for(let i=0;i<base.length;i++){const j=(i+1)%base.length;
+   poly([base[i],base[j],top[j],top[i]],'#4e8190');
+   poly([top[i],top[j],inner[j],inner[i]],'#81a7b0');
+   poly([inner[i],inner[j],surface[j],surface[i]],'#5c94a7');
+  }
+ }else if(key.startsWith('sand')||key==='digbox'){
+  const h=key==='digbox'?8:Math.max(4,H.sandOptions[p.sandSize]?.depth||5);
+  rim(w,d,z,h,wood,1.6);
+  cube(-w/2+1.6,-d/2+1.6,z,w-3.2,d-3.2,h-1.4,sand);
+  if(p.covered){
+   for(const x of [-w/2+.5,w/2-2])for(const y of [0,d/2-2])cube(x,y,z+h,1.5,1.5,8,edge);
+   cube(-w/2,0,z+h+8,w,d/2,1.1,'#c8945d');
+  }
  }else if(key==='house'||key.startsWith('hide')||key==='cork'){
   const h=key==='house'?11:8,fill=key==='house'?wood:key==='cork'?'#9f7040':'#b97966';
   const ww=w/2-3;

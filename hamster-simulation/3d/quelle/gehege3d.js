@@ -213,8 +213,11 @@ export async function start(container, habitat) {
     for (const o of fittings) {
       const mass = { w: o.w, d: o.d };
       if (o.id === 'wheel') mass.durchmesser = state.diameter;
-      if (o.id === 'sand') { mass.sandtiefe = habitat.sandDepth(state); mass.zone = state.sandSize === 'zone'; }
-      if (o.id === 'sand2' || o.id === 'sand3') mass.sandtiefe = 7;
+      if (sand(o.id)) {
+        mass.sandtiefe = habitat.sandDepth(state,o.id);
+        mass.zone = o.id==='sand' && state.sandSize==='zone';
+        mass.halbdeckel = o.covered;
+      }
       const obj = einrichtung(o.id, mass);
       if (!obj) continue;
       const ud = obj.userData, oberkante = einstreu(o.x, o.y);
@@ -322,6 +325,9 @@ export async function start(container, habitat) {
         const { w,d }=ziel.userData.feld;
         const maxX=Math.max(0,(w-LAENGE[welt.state.species])*.38),maxZ=Math.max(0,(d-LAENGE[welt.state.species])*.38);
         const breite=pose.seitlich*h.massstab*.25;
+        // During the middle of the bath it can scoot under the sheltered half.
+        // Match the open centre at both ends so the transition to climbing out stays continuous.
+        if(ziel.userData.halbdeckel)zz-=d*.28*glatt(Math.max(0,1-Math.abs(z.k-.57)/.31));
         x+=THREE.MathUtils.clamp(Math.cos(h.blick)*breite,-maxX,maxX);
         zz+=THREE.MathUtils.clamp(-Math.sin(h.blick)*breite,-maxZ,maxZ);
         // Um Körpermitte statt um die Pfoten rollen, knapp über der Sandfläche.
