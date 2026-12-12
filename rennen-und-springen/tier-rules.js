@@ -177,6 +177,61 @@ function featureRise(h,s){
  const t=(s-h.gate)/(h.end-h.gate);
  return 2.35*(1-t)+Math.sin(Math.PI*t)*4.7;
 }
+// Rein visuell: ein durchgehender Flug pro Adler, ohne Einfluss aufs Rennen.
+function createEagleFlight(){
+ const tau=2*Math.PI, rate=tau/5.6, birds=[];
+ let gate=null, previous=-Infinity;
+ const yaw=(ds,dl)=>-Math.atan2(dl,ds);
+ const angleMix=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
+ function orbit(h,a){
+  return {s:h.gate-1+5.4*Math.cos(a),lane:4.7*Math.sin(a),y:5.7+.3*Math.sin(a),
+   yaw:yaw(-5.4*Math.sin(a),4.7*Math.cos(a)),bank:.29,carry:false};
+ }
+ function returning(b,h,t){
+  const u=clamp((t-b.start)/4.3,0,1),v=1-u;
+  const a=b.from,z=orbit(h,b.goal);
+  // Start kurz in Flugrichtung, dann seitlich steigen und tangential einkreisen.
+  const c={s:a.s+20,lane:a.lane+b.side*2.1,y:a.y+4.4};
+  const d={s:z.s+Math.sin(b.goal)*10,lane:z.lane-Math.cos(b.goal)*9,y:z.y+3.0};
+  const q=(k)=>v*v*v*a[k]+3*v*v*u*c[k]+3*v*u*u*d[k]+u*u*u*z[k];
+  const slope=k=>v*v*(c[k]-a[k])+2*v*u*(d[k]-c[k])+u*u*(z[k]-d[k]);
+  if(u===1){b.phase='orbit';b.bias=b.goal-t*rate;return z;}
+  return {s:q('s'),lane:q('lane'),y:q('y'),yaw:yaw(slope('s'),slope('lane')),
+   bank:.29*ease(u)+.24*Math.sin(Math.PI*u),carry:false};
+ }
+ return (h,t,riders)=>{
+  if(h?.kind!=='eagle'){birds.length=0;gate=null;return [];}
+  if(gate!==h.gate||t<previous){birds.length=0;gate=h.gate;}
+  previous=t;
+  const fresh=()=>({phase:'orbit',bias:Math.PI*.65+birds.length*1.6,key:null});
+  if(!birds.length)birds.push(fresh());
+  const active=new Map(riders.map(r=>[r.key,r]));
+  // Einen visuellen Adler pro gleichzeitig getragenem Tier stabil zuordnen.
+  for(const b of birds){
+   if(b.key!==null&&!active.has(b.key)){
+    b.from=b.last;b.phase='return';b.start=t;b.goal=b.last.lane<0?-Math.PI/2:Math.PI/2;
+    b.side=b.last.lane<0?-1:1;b.key=null;
+   }
+  }
+  for(const [key,r] of active){
+   if(birds.some(b=>b.key===key))continue;
+   let b=birds.find(b=>b.key===null&&b.phase==='orbit')||birds.find(b=>b.key===null);
+   if(!b){b=fresh();b.bias+=1;birds.push(b);}
+   b.from=b.last||(birds[0]===b?orbit(h,t*rate+b.bias):{s:h.gate-3,lane:r.lane,y:5.4,yaw:0,bank:0});
+   b.key=key;b.phase='pickup';b.start=t;
+  }
+  return birds.map((b,i)=>{
+   const r=active.get(b.key);
+   if(r){
+    const u=ease(clamp((t-b.start)/.48,0,1)),a=b.from;
+    b.last={s:lerp(a.s,r.s+.12,u),lane:lerp(a.lane,r.lane,u),y:lerp(a.y,r.y,u),
+     yaw:angleMix(a.yaw,0,u),bank:lerp(a.bank,0,u),carry:u>.4,offset:i*.45};
+   }else if(b.phase==='return')b.last={...returning(b,h,t),offset:i*.45};
+   else b.last={...orbit(h,t*rate+b.bias),offset:i*.45};
+   return b.last;
+  });
+ };
+}
 function platformAt(h,s,lane,time,inset=0){
  if(!h||h.kind==='eagle')return null;
  const decks=h.kind==='ferry'?[ferryPose(h,time)]:[0,1,2].map(i=>raftPose(h,time,i));
@@ -505,6 +560,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

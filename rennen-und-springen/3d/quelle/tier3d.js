@@ -644,6 +644,8 @@ export async function create(canvas) {
     }
   }
 
+  const eagleFlight = R.createEagleFlight();
+  let eagleCourse = '', eagleDistance = 0;
   let loadedOnce = false;
   function draw(g, frame, steer = 0, id = 'fox', rivals = []) {
     if (!resize()) return;
@@ -651,7 +653,10 @@ export async function create(canvas) {
     const dt = lastFrame < 0 ? 0 : clamp(frame - lastFrame, 0, .1); lastFrame = frame;
     const clock = g.time, special = R.featureAt(courseId, g.s);
     for (const list of Object.values(pools)) for (const a of list) { a.used = false; a.holder.visible = false; }
-    for (const e of [...extras.eagles, ...extras.squirrels, ...extras.nuts, ...sprites]) if (e) e.visible = false;
+    for (const a of [...extras.eagles, ...extras.squirrels]) if (a) a.holder.visible = false;
+    for (const e of [...extras.nuts, ...sprites]) if (e) e.visible = false;
+    if (courseId !== eagleCourse || g.s < eagleDistance - R.total / 2) eagleFlight(null, frame, []);
+    eagleCourse = courseId; eagleDistance = g.s;
     const runners = [{ r: g, id, steer, me: true }, ...rivals.filter(r => r && !r.left && !r.done && Math.abs(R.relative(g.s, r.s, courseId)) < 90).map(r => ({ r, id: r.animal || 'fox', steer: 0 }))];
     want(id);
     spray.count = 0;
@@ -667,19 +672,22 @@ export async function create(canvas) {
     });
     spray.visible = spray.count > 0;
     if (spray.visible) { spray.instanceMatrix.needsUpdate = true; spray.instanceColor.needsUpdate = true; }
-    // Adler: trägt jedes Tier über den Fluss, sonst kreist einer über der Rampe.
-    if (special?.kind === 'eagle' && special.end >= g.s - 10 && special.at <= g.s + 94) {
-      if (!models.eagle) want('eagle');
-      else {
-        const riders = runners.filter(o => !o.r.ghost && o.r.s > special.gate + .08 && o.r.s < special.end);
-        const birds = riders.length ? riders.map((o, i) => ({ s: o.r.s + .1, lane: o.r.lane, y: R.featureRise(special, o.r.s) + EAGLE_LIFT * (SIZE[o.id] / 1.3), carry: true })) : [{ s: special.gate + 4 + Math.sin(frame * .85) * 3.3, lane: Math.sin(frame * 1.17) * 3.15, y: 4.7 + Math.sin(frame * 1.85) * .35 }];
-        birds.forEach((b, i) => {
+    // Adler bleiben nach der Landung sichtbar und fliegen zurück in ihre Warteschleife.
+    if (special?.kind === 'eagle') {
+      const carrying = runners.filter(o => !o.r.ghost && o.r.s > special.gate + .025 && o.r.s < special.end + .85)
+        .map(o => ({ key: o.r.id ?? (o.me ? 'local' : o.r), s: o.r.s, lane: o.r.lane,
+          y: R.featureRise(special, o.r.s) + EAGLE_LIFT * ((SIZE[o.id] || 1.3) / 1.3) }));
+      const birds = eagleFlight(special, frame, carrying);
+      if (special.end >= g.s - 58 && special.at <= g.s + 94) {
+        if (!models.eagle) want('eagle');
+        else birds.forEach((b, i) => {
           const e = extras.eagles[i] || (extras.eagles[i] = (() => { const a = makeActor('eagle', false); scene.add(a.holder); return a; })());
-          e.holder.visible = true; place(e.holder, b.s, b.lane, b.y);
-          pose(e, b.carry ? { Tragen: { w: 1, t: fract(frame * 1.4) } } : { Fliegen: { w: 1, t: fract(frame * 1.1) } }, dt);
+          e.holder.visible = true; place(e.holder, b.s, b.lane, b.y, b.yaw);
+          e.holder.rotateZ(b.bank);
+          pose(e, b.carry ? { Tragen: { w: 1, t: fract(frame * 1.4) } } : { Fliegen: { w: 1, t: fract(frame * 1.1 + b.offset) } }, dt);
         });
       }
-    }
+    } else eagleFlight(null, frame, []);
     // Eichhörnchen: warten am Weg, reiten mit und werfen Nüsse.
     if (woodland) {
       if (!models.squirrel) want('squirrel');
