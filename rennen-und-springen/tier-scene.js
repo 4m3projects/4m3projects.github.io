@@ -717,7 +717,10 @@ function landingRender(h,g,clock){
 function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(!resize())return;
  if(courseId!==g.course){courseId=g.course||'oval';lastFrame=-1;}
- const special=R.featureAt(courseId,g.s),open=R.course(courseId).open,runner=road(g.s,g.lane), ahead=road(g.s+3,g.lane*.64), cam=road(g.s-4.9,g.lane*.90);
+ const special=R.featureAt(courseId,g.s),open=R.course(courseId).open;
+ const formation=R.eagleFormation(special,[g,...rivals]), visibleLane=r=>formation.get(r)??r.lane;
+ const view=R.eagleCameraView(formation,g), cameraLane=view.lane, back=4.9+view.space*R.clamp(5.4*H/W,2.8,8);
+ const runner=road(g.s,visibleLane(g)), ahead=road(g.s+3,cameraLane*.64), cam=road(g.s-back,cameraLane*.90);
  const dt=frame-lastFrame,speed=R.clamp(g.speed/R.maxSpeed,0,1);
  if(lastFrame<0||dt<0||g.s<lastDistance){renderBend=0;lastLane=g.lane;}
  else if(dt>0){
@@ -760,7 +763,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(special?.kind==='eagle'){
   const group=[g,...rivals].filter(r=>r&&!r.ghost&&!r.left&&!r.done);
   const riders=group.filter(r=>r.s>special.gate+.025&&r.s<special.end+.85)
-   .map(r=>({key:r.id??(r===g?'local':r),s:r.s,lane:r.lane,y:R.featureRise(special,r.s)+1.62}));
+   .map(r=>({key:r.id??(r===g?'local':r),s:r.s,lane:visibleLane(r),y:R.featureRise(special,r.s)+1.62}));
   const birds=eagleFlight(special,frame,riders);
   if(special.end>=g.s-58&&special.at<=g.s+94)for(const bird of birds){
    const p=vertex(bird.s,bird.lane,bird.y);if(p)objects.push({kind:'eagle',p,...bird});
@@ -813,7 +816,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  if(end<=g.laps*R.total&&end>=g.s-7&&end<g.s+85){let p=road(end),q=proj(p.x,0,p.z);if(q)objects.push({kind:'gate',p:q,at:end});}
  for(const rival of rivals){
   if(!rival||rival.left||rival.done||Math.abs(R.relative(g.s,rival.s,courseId))>86)continue;
-  const pos=road(rival.s,rival.lane),p=proj(pos.x,0,pos.z);
+  const pos=road(rival.s,visibleLane(rival)),p=proj(pos.x,0,pos.z);
   if(p&&p.z>=1&&p.z<84&&p.x>-p.k*2&&p.x<W+p.k*2)objects.push({kind:'rival',pos,p,rival});
  }
  const fp=proj(runner.x,0,runner.z);if(fp)objects.push({kind:'runner',p:fp});

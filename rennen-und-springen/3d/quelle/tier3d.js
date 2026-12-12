@@ -506,12 +506,13 @@ export async function create(canvas) {
     if (w !== W || h !== H || ratio !== dpr) { W = w; H = h; dpr = ratio; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
     return true;
   }
-  function frameCamera(g) {
+  function frameCamera(g, space = 0) {
     // Etwas mehr Abstand und Höhe zeigen Kopf und Pfoten auch beim Absprung.
     const ride = !woodland || reduced.matches ? 0 : g.squirrelRide > 0
       ? smooth((R.squirrelRide - g.squirrelRide) / .64) : smooth((g.squirrelOff || 0) / R.squirrelOff);
     const side = .48 + .63 * ride;
-    const special = R.featureAt(courseId, g.s), cam = R.track(g.s - 5.3, g.lane * .9 + side, courseId);
+    const back = 5.3 + space * clamp(5.4 * H / W, 2.8, 8);
+    const special = R.featureAt(courseId, g.s), cam = R.track(g.s - back, g.lane * .9 + side, courseId);
     const ahead = R.track(g.s + 3, g.lane * .64 - side * .56, courseId);
     // Bei niedrigen Querformaten Platz für die Touchsteuerung lassen.
     let Y = 2.55 + ride * .27, pitch = .15 + ride * .032 + .05 * smooth((360 - H) / 140) * smooth(W / H - 1);
@@ -658,12 +659,15 @@ export async function create(canvas) {
     if (courseId !== eagleCourse || g.s < eagleDistance - R.total / 2) eagleFlight(null, frame, []);
     eagleCourse = courseId; eagleDistance = g.s;
     const runners = [{ r: g, id, steer, me: true }, ...rivals.filter(r => r && !r.left && !r.done && Math.abs(R.relative(g.s, r.s, courseId)) < 90).map(r => ({ r, id: r.animal || 'fox', steer: 0 }))];
+    const formation = R.eagleFormation(special, runners.map(o => o.r));
     want(id);
     spray.count = 0;
     runners.forEach((o, i) => {
       if (!models[o.id]) { want(o.id); return; }
       const a = actor(o.id, !!o.r.ghost), h = R.featureAt(courseId, o.r.s), support = landing(h, o.r, clock);
-      placeRunner(a, o.r, (support.turn || support.climbing) ? 0 : o.steer, support, dt);
+      const lane = formation.get(o.r);
+      const visibleRacer = lane == null ? o.r : { ...o.r, lane };
+      placeRunner(a, visibleRacer, (support.turn || support.climbing) ? 0 : o.steer, support, dt);
       animalPose(a, o.r, frame, dt, support);
       clearWater(a, o.r, h, clock);
       if (!a.ghost) waterTrail(a, o.r, h, clock);
@@ -675,7 +679,7 @@ export async function create(canvas) {
     // Adler bleiben nach der Landung sichtbar und fliegen zurück in ihre Warteschleife.
     if (special?.kind === 'eagle') {
       const carrying = runners.filter(o => !o.r.ghost && o.r.s > special.gate + .025 && o.r.s < special.end + .85)
-        .map(o => ({ key: o.r.id ?? (o.me ? 'local' : o.r), s: o.r.s, lane: o.r.lane,
+        .map(o => ({ key: o.r.id ?? (o.me ? 'local' : o.r), s: o.r.s, lane: formation.get(o.r) ?? o.r.lane,
           y: R.featureRise(special, o.r.s) + EAGLE_LIFT * ((SIZE[o.id] || 1.3) / 1.3) }));
       const birds = eagleFlight(special, frame, carrying);
       if (special.end >= g.s - 58 && special.at <= g.s + 94) {
@@ -729,7 +733,8 @@ export async function create(canvas) {
     const near = Math.floor(g.s / 40);
     for (const m of propChunks) m.visible = m.userData.chunk >= near - 1 && m.userData.chunk <= near + 3 || !R.course(courseId).open && (m.userData.chunk - near + 10) % 10 <= 4;
     mats.water.map.offset.y = -frame * .05; mats.water.map.offset.x = Math.sin(frame * .4) * .03;
-    frameCamera(g);
+    const view = R.eagleCameraView(formation, g);
+    frameCamera(view.lane === g.lane ? g : { ...g, lane: view.lane }, view.space);
     if (previewWanted) renderPreview();
     renderer.render(scene, camera);
     if (!loadedOnce && models[id]) { loadedOnce = true; draw.onReady?.(); }
