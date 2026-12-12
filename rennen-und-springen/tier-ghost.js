@@ -4,7 +4,7 @@
  else root.TierGhost=factory(root.TierRace);
 })(globalThis,function(R){
  'use strict';
- const prefix='rennen4m3:tierrennen:ghost:v1:',course=Math.round(R.total*1000),animals=new Set(['fox','hare','dog','cat','wildcat','deer','boar']);
+ const prefix='rennen4m3:tierrennen:ghost:v1:',course=Math.round(R.total*1000),animals=new Set(R.animals);
  // 7 bytes per sample, plus the exact final sample. 2301 samples occupy about
  // 21.5 KB as Base64. Long runs downsample in place instead of growing the buffer.
  const bytes=7,maxSamples=2301,basePeriod=100,maxPeriod=3200,maxTime=7200;
