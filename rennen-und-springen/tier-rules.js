@@ -27,12 +27,17 @@ const courses=[
  {id:'ferry',open:true,feature:'ferry',hazards:[log(52,-5.1,.5),pond(125,-7.4,.7),crossing('ferry',207,15),log(297,-.75,5.1)]},
  {id:'rafts',open:true,feature:'rafts',hazards:[pond(55,-7.2,.2),log(150,-.7,5.1),crossing('rafts',207,23),ditch(307)]},
  {id:'eagle',open:true,feature:'eagle',hazards:[log(54,-5.1,.3),ditch(135),crossing('eagle',207,32),pond(322,-.7,7.2)]},
- {id:'squirrels',open:true,hazards:[log(81,-5.1,.10),pond(163,-.6,7.25),log(259,.1,5.1),ditch(327)]}
+ {id:'squirrels',open:true,hazards:[log(81,-5.1,.10),pond(163,-.6,7.25),log(259,.1,5.1),ditch(327)]},
+ {id:'acacia',biome:'savanna',open:true,hazards:[]},
+ {id:'waterhole',biome:'savanna',open:true,hazards:[pond(88,-8,1.3),pond(192,-1.25,8),pond(294,-8,1.3)]}
 ].map((c,i)=>Object.freeze({...c,level:i+1,hazards:Object.freeze(c.hazards.map(Object.freeze))}));
 Object.freeze(courses);
 const course=id=>courses.find(c=>c.id===id)||courses[0];
-const animals=Object.freeze(['fox','hare','dog','cat','wildcat','deer','boar']);
-const animalUnlock=Object.freeze(Object.fromEntries(animals.map((a,i)=>[a,i+1])));
+const forestAnimals=Object.freeze(['fox','hare','dog','cat','wildcat','deer','boar']);
+const savannaAnimals=Object.freeze(['springhare','warthog']);
+const animals=Object.freeze([...forestAnimals,...savannaAnimals]);
+const animalUnlock=Object.freeze({...Object.fromEntries(forestAnimals.map((a,i)=>[a,i+1])),springhare:10,warthog:11});
+const needsSimpleGraphics=(id,racers)=>course(id).biome==='savanna'||racers.some(a=>savannaAnimals.includes(a));
 const animalChoices=(unlocked,mode)=>animals.filter(a=>mode==='online'||animalUnlock[a]<=Math.max(1,Number(unlocked)||1));
 function nextUnlock(unlocked,id){
  const n=clamp(Math.trunc(Number(unlocked)||1),1,courses.length),l=course(id).level;
@@ -130,6 +135,7 @@ function squirrelStep(states,g,oldS,oldLane,dt){
 function lapCount(laps){return clamp(Math.trunc(Number(laps)||1),1,5);}
 function pathAngle(s,id){
  const base=.67*Math.sin(s*.024)*Math.sin(s*.008)+.17*Math.sin(s*.051);
+ if(id==='acacia'||id==='waterhole')return .65*Math.sin(s*.023)*Math.sin(s*.011)-.17*Math.sin(s*.061);
  return id==='squirrels'?.53*Math.sin(s*.027+.3)*Math.sin(s*.010)+.20*Math.sin(s*.039):base;
 }
 function makePath(id){
@@ -139,7 +145,7 @@ function makePath(id){
  }
  return path;
 }
-const path=makePath('ridge'),squirrelPath=makePath('squirrels');
+const path=makePath('ridge'),squirrelPath=makePath('squirrels'),savannaPath=makePath('acacia');
 function baseTrack(s,lane,line,id){
  const u=clamp(s,0,line.length-2),i=Math.floor(u),p=line[i],q=line[i+1];
  const a=pathAngle(s,id),curvature=(pathAngle(s+.1,id)-pathAngle(s-.1,id))*5;
@@ -154,11 +160,12 @@ function passOffsets(line,id){
  }
  return entries;
 }
-const openPasses=passOffsets(path,'ridge'),woodPasses=passOffsets(squirrelPath,'squirrels');
+const openPasses=passOffsets(path,'ridge'),woodPasses=passOffsets(squirrelPath,'squirrels'),savannaPasses=passOffsets(savannaPath,'acacia');
 function track(s,lane=0,id='oval'){
- if(!course(id).open)return ovalTrack(s,lane);
- const woodland=id==='squirrels',lap=clamp(Math.floor(s/total),0,5);
- const spot=baseTrack(s-lap*total,lane,woodland?squirrelPath:path,id),o=(woodland?woodPasses:openPasses)[lap];
+ const info=course(id);
+ if(!info.open)return ovalTrack(s,lane);
+ const woodland=id==='squirrels',savanna=info.biome==='savanna',lap=clamp(Math.floor(s/total),0,5);
+ const spot=baseTrack(s-lap*total,lane,savanna?savannaPath:woodland?squirrelPath:path,id),o=(savanna?savannaPasses:woodland?woodPasses:openPasses)[lap];
  return {x:o.x+spot.x*o.co-spot.z*o.si,z:o.z+spot.x*o.si+spot.z*o.co,a:o.a+spot.a,curve:spot.curve};
 }
 function upcoming(g,min=-1,max=25){
@@ -636,6 +643,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,createSquirrelLook,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,eagleFormation,eagleCameraView,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,createSquirrelLook,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,forestAnimals,savannaAnimals,needsSimpleGraphics,eagleFormation,eagleCameraView,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

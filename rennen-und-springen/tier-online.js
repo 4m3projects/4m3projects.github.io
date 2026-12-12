@@ -4,7 +4,7 @@
 ;((root)=>{
 'use strict';
 const RaceRules=root.TierRace??require('./tier-rules.js');
-const animals=new Set(['fox','hare','dog','cat','wildcat','deer','boar']);
+const animals=new Set(RaceRules.animals);
 const animal=v=>animals.has(v)?v:'fox';
 const rules=v=>{
  if(Array.isArray(v)&&v.length===3&&v[0]===4&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=5&&v[2]==='rafts')return [4,v[1],'rafts'];
