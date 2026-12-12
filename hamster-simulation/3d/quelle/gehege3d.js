@@ -45,6 +45,8 @@ export async function start(container, habitat) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .92;
+  renderer.domElement.tabIndex = 0;
+  renderer.domElement.setAttribute('aria-label','3D-Gehege: Pfeiltasten verschieben die Ansicht.');
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -62,7 +64,16 @@ export async function start(container, habitat) {
 
   const camera = new THREE.PerspectiveCamera(34, 1, 2, 2000);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enablePan = false;
+  controls.enablePan = true;
+  controls.zoomToCursor = true;
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  controls.keyPanSpeed = 12;
+  controls.listenToKeyEvents(renderer.domElement);
+  function panMode(nurSchieben) {
+    controls.mouseButtons.LEFT = nurSchieben ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.touches.ONE = nurSchieben ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    container.dataset.pan=String(nurSchieben);
+  }
   controls.enableDamping = true;
   controls.dampingFactor = .12;
   controls.minPolarAngle = .15;
@@ -79,7 +90,8 @@ export async function start(container, habitat) {
     camera.updateProjectionMatrix();
   }
   let selbstGedreht = false;
-  controls.addEventListener('start', () => { selbstGedreht = true; });
+  controls.addEventListener('start', () => { selbstGedreht = true; drehung = null; });
+  renderer.domElement.addEventListener('keydown', e => { if(e.key.startsWith('Arrow')) selbstGedreht=true; });
   const beobachter = new ResizeObserver(() => { groesse(); if (welt) einpassen(!selbstGedreht); });
   beobachter.observe(container);
   groesse();
@@ -95,6 +107,10 @@ export async function start(container, habitat) {
     controls.minDistance = Math.max(LAENGE.gold * 1.5, radius * .5);
     controls.maxDistance = abstand * 1.8;
     if (neu) {
+      // Auslaufende Dreh- und Schiebebewegungen erst leeren, dann neu zentrieren.
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = true;
       const blick = new THREE.Vector3(0, Math.cos(.85), Math.sin(.85));
       camera.position.copy(ziel).addScaledVector(blick, abstand);
       controls.target.copy(ziel);
@@ -349,6 +365,15 @@ export async function start(container, habitat) {
     h.sandAktiv=Boolean(pose);
   }
 
+  const begrenzt = new THREE.Vector3();
+  function begrenzeBlick(){
+    if(!welt)return;
+    const {L,W,H,T}=welt, z=controls.target, clamp=THREE.MathUtils.clamp;
+    begrenzt.set(clamp(z.x,-L*.48,L*.48),clamp(z.y,T*.25,H*.78),clamp(z.z,-W*.48,W*.48)).sub(z);
+    if(begrenzt.lengthSq()>1e-10){
+      z.add(begrenzt);camera.position.add(begrenzt);camera.lookAt(z);
+    }
+  }
   function schleife(t) {
     frame = requestAnimationFrame(schleife);
     const dt = letzte ? Math.min(.1, (t - letzte) / 1000) : 0; letzte = t;
@@ -359,6 +384,7 @@ export async function start(container, habitat) {
       if (k === 1) drehung = null;
     }
     controls.update();
+    begrenzeBlick();
     zeige(dt);
     renderer.render(scene, camera);
   }
@@ -366,9 +392,21 @@ export async function start(container, habitat) {
   // Antippen des Hauses: Hamster geht hinein oder kommt heraus
   const zeiger = new THREE.Vector2(), strahl = new THREE.Raycaster();
   let unten = null;
-  renderer.domElement.addEventListener('pointerdown', e => { unten = [e.clientX, e.clientY]; });
+  const finger = new Set();
+  renderer.domElement.addEventListener('pointerdown', e => {
+    finger.add(e.pointerId);
+    unten = finger.size===1&&e.button===0&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey
+      ?[e.clientX,e.clientY,e.pointerId]:null;
+  });
+  renderer.domElement.addEventListener('pointermove', e => {
+    if(unten?.[2]===e.pointerId&&Math.hypot(e.clientX-unten[0],e.clientY-unten[1])>6)unten=null;
+  });
+  renderer.domElement.addEventListener('pointercancel', e => {finger.delete(e.pointerId);unten=null;});
+  renderer.domElement.addEventListener('lostpointercapture', e => {finger.delete(e.pointerId);});
   renderer.domElement.addEventListener('pointerup', e => {
-    if (!unten || Math.hypot(e.clientX - unten[0], e.clientY - unten[1]) > 6 || !welt) return;
+    finger.delete(e.pointerId);
+    const start=unten;unten=null;
+    if(!start||start[2]!==e.pointerId||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6||!welt)return;
     const r = renderer.domElement.getBoundingClientRect();
     zeiger.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     strahl.setFromCamera(zeiger, camera);
@@ -395,9 +433,10 @@ export async function start(container, habitat) {
       figur = h; scene.add(h.halter);
     },
     turn(richtung = 1) { drehung = { start: performance.now(), winkel: richtung * Math.PI / 4, bisher: 0 }; },
-    reset() { selbstGedreht = false; if (welt) einpassen(true); },
+    panMode,
+    reset() { selbstGedreht = false; drehung=null; if (welt) einpassen(true); },
     stop() {
-      aktiv(false); beobachter.disconnect(); controls.dispose();
+      aktiv(false); beobachter.disconnect(); controls.stopListenToKeyEvents(); controls.dispose();
       renderer.dispose(); renderer.domElement.remove(); welt = null; figur = null;
     },
   };

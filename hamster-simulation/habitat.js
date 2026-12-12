@@ -9,7 +9,12 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)');
 let state, view='3d', yaw=0, frame=0, started=0, elapsed=0, location, from, to, phase, facing=1, goal=0, house, project, animal;
 let waypoints=[], furnishing=[], renderedFittings=[], route=[], afterRoute=null, act=null, pendingDoor=false;
 // Echte 3D-Ansicht (three.js) wird erst beim ersten Öffnen von „3D“ geladen. Ohne WebGL bleibt die gezeichnete 3D-Ansicht.
-const box3d=document.querySelector('#habitat-3d');
+const box3d=document.querySelector('#habitat-3d'), cameraTools=document.querySelector('#habitat-camera');
+const pan=document.querySelector('#habitat-pan'), cameraReset=document.querySelector('#habitat-camera-reset');
+let schieben=false;
+function setPan(on){
+ schieben=on;pan.setAttribute('aria-pressed',String(on));real3d?.panMode(on);
+}
 let real3d=null, loading3d=null, real3dFailed=false;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const inset=(o,x,y=x)=>[[o.left+x,o.back+y],[o.right-x,o.back+y],[o.right-x,o.front-y],[o.left+x,o.front-y]];
@@ -294,7 +299,7 @@ function tick(t){
 }
 function setView(v){
  view=v;display();document.querySelectorAll('[data-habitat-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.habitatView===v)));turn.hidden=v==='2d';
- if(v==='3d')use3d();else{svg.toggleAttribute('hidden',false);box3d.hidden=true;real3d?.active(false);}
+ if(v==='3d')use3d();else{cameraTools.hidden=true;svg.toggleAttribute('hidden',false);box3d.hidden=true;real3d?.active(false);}
 }
 const api3d={
  snapshot:()=>state&&{location,phase,act,from,to,k:phaseDuration?elapsed/phaseDuration:1,duration:phaseDuration},
@@ -302,18 +307,20 @@ const api3d={
  sandDepth:s=>H.sandOptions[s.sandSize]?.depth||5
 };
 function use3d(){
- if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
+ if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;cameraTools.hidden=false;setPan(schieben);real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
  if(real3dFailed||loading3d)return;
- loading3d=import('./3d/gehege3d.min.js?v=3').then(m=>m.start(box3d,api3d)).then(r=>{
+ loading3d=import('./3d/gehege3d.min.js?v=4').then(m=>m.start(box3d,api3d)).then(r=>{
   real3d=r;loading3d=null;if(view==='3d'&&state)use3d();else r.active(false);
  },e=>{real3dFailed=true;loading3d=null;console.warn('3D-Ansicht nicht verfügbar, zeige die gezeichnete Ansicht.',e);});
 }
 document.querySelectorAll('[data-habitat-view]').forEach(b=>b.onclick=()=>setView(b.dataset.habitatView));
 turn.onclick=()=>{if(real3d&&view==='3d')real3d.turn(1);else{yaw=yaw>.12?-.32:yaw<-.12?0:.32;display();}};
+pan.onclick=()=>setPan(!schieben);
+cameraReset.onclick=()=>real3d?.reset();
 enter.onclick=doorTrip;
 svg.addEventListener('click',e=>{if(e.target.closest('[data-furniture=house]'))doorTrip();});
 return {
- open(s){if(state===s)return;this.close();state=s;location=null;goal=0;route=[];afterRoute=null;act=null;pendingDoor=false;yaw=0;
+ open(s){if(state===s)return;this.close();state=s;location=null;goal=0;route=[];afterRoute=null;act=null;pendingDoor=false;yaw=0;setPan(false);
   setView(s.view==='2d'?'2d':'3d');enter.hidden=!house;
   say('Dein Hamster ist eingezogen und erkundet sein neues Zuhause.','Haus beobachten');
   phase='wait';change('wait',location,1400);frame=requestAnimationFrame(tick);
