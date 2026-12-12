@@ -333,6 +333,7 @@ export async function create(canvas) {
   }
   // Animation: Zeit und Gewichte jedes Bild selbst setzen, damit die Beine zum Weg passen.
   function pose(a, want, dt) {
+    if (a.lookHead && a.headBase) a.lookHead.quaternion.copy(a.headBase);
     for (const name in a.actions) {
       const target = want[name]?.w ?? 0, old = a.weights[name] ?? target;
       const w = old + (target - old) * Math.min(1, dt * 10); a.weights[name] = w;
@@ -537,13 +538,13 @@ export async function create(canvas) {
     const { mesh, index, point } = a.seat;
     return mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
   }
-  function rider(e, o, frame, dt) {
+  const squirrelLook = R.createSquirrelLook(), headWorld = new THREE.Quaternion(), headAxis = new THREE.Vector3();
+  function rider(e, o, frame, dt, group) {
     const r = o.r, a = o.actor;
     const departing = r.squirrelOff > 0;
     const entry = departing ? 1 : clamp((R.squirrelRide - r.squirrelRide) / .44, 0, 1);
     const exit = departing ? clamp(1 - r.squirrelOff / R.squirrelOff, 0, 1) : 0;
     const shot = r.nutTime > 0 ? clamp((R.nutAir - r.nutTime) / .29, 0, 1) : 0;
-    const toss = Math.sin(Math.PI * shot);
     const seated = smooth(entry) * (1 - smooth(exit));
     const jump = entry < 1 ? entry : exit;
     const sit = { Sitzen: { w: 1, t: fract(frame / 2) } };
@@ -552,9 +553,17 @@ export async function create(canvas) {
       const weight = Math.sin(Math.PI * jump);
       pose(e, { Sitzen: { ...sit.Sitzen, w: 1 - weight }, Springen: { w: weight, t: jump } }, dt);
     } else pose(e, sit, dt);
-    // Im Profil sind Gesicht, Pfoten und der gebogene Schweif getrennt zu sehen.
-    const facing = 1.96 + .16 * Math.sin(frame * 2.4) - 1.12 * toss;
-    e.holder.rotation.set(0, a.holder.rotation.y + facing + .45 * (1 - seated), 0);
+    const look = squirrelLook(r, group, frame, reduced.matches);
+    // Auf dem Rücken in die nächste Wurfrichtung drehen. Kopf und Ohren
+    // schauen voraus, bevor der Körper nachzieht; Sprung und Pfoten bleiben erhalten.
+    const facing = look.yaw * seated + (1 - seated) * (departing ? -1.02 : 1.15);
+    e.holder.rotation.set(0, a.holder.rotation.y + facing, 0);
+    const head = e.lookHead || (e.lookHead = e.root.getObjectByName('head'));
+    if (head) {
+      (e.headBase ||= new THREE.Quaternion()).copy(head.quaternion);
+      headAxis.set(0, 1, 0).applyQuaternion(head.getWorldQuaternion(headWorld).invert());
+      head.rotateOnAxis(headAxis, look.head * seated);
+    }
     const seat = backPoint(a);
     e.holder.position.set(0, 0, 0);
     e.holder.updateMatrixWorld(true);
@@ -705,10 +714,11 @@ export async function create(canvas) {
           const e = sq(); k++; e.holder.visible = true; place(e.holder, sp.s, sp.lane, 0, 2.2 + .2 * Math.sin(frame * 2 + sp.s));
           pose(e, { Sitzen: { w: 1, t: fract((frame + sp.s) / 2) } }, dt);
         }
+        const group = runners.map(o => o.r);
         for (const o of runners) {
           const r = o.r; if (!(r.squirrelRide > 0 || r.squirrelOff > 0) || r.ghost || !o.actor) continue;
           const e = sq(); k++; e.holder.visible = true;
-          rider(e, o, frame, dt);
+          rider(e, o, frame, dt, group);
         }
         let n = 0;
         for (const o of runners) {

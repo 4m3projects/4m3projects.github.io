@@ -51,6 +51,43 @@ function squirrelHint(g){
  if(g.squirrelRide>0)return 'squirrelRide';
  return squirrelSpotsNear(g).some(p=>p.s>=g.s-.28&&p.s<=g.s+19)?'squirrelNear':'';
 }
+// Blickrichtung ist rein visuell. Zielwahl, Treffer und Zeitfenster bleiben in squirrelStep.
+function createSquirrelLook(){
+ const memory=new Map();
+ return (g,racers,frame,reduced=false)=>{
+  const key=g.id??'local', age=g.squirrelRide>0?squirrelRide-g.squirrelRide:squirrelRide;
+  const valid=r=>r&&r!==g&&!r.done&&!r.left&&!r.ghost&&r.course===g.course;
+  const throwing=g.nutTime>0;
+  let target=throwing?racers.find(r=>valid(r)&&r.id===g.nutTarget):null;
+  if(!throwing){
+   let nearest=13;
+   for(const r of racers){
+    if(!valid(r))continue;
+    const d=r.s-g.s;
+    if(d>=2.55&&d<nearest&&Math.abs(r.lane-g.lane)<1.9){target=r;nearest=d;}
+   }
+  }
+  let goal;
+  if(target){
+   const from=track(g.s,g.lane,g.course),to=track(target.s,throwing?(g.nutLane??target.lane):target.lane,g.course);
+   const dx=to.x-from.x,dz=to.z-from.z,c=Math.cos(from.a),s=Math.sin(from.a);
+   // Der tatsächliche Wurfwinkel folgt der Kurve, nicht nur der eingestellten Spur.
+   goal=clamp(Math.atan2(-(dx*c+dz*s),Math.max(.1,-dx*s+dz*c)),-1.15,1.15);
+  }else if(throwing){
+   goal=Math.atan2(g.lane-(g.nutLane??g.lane),6);
+  }else{
+   // Beim Mitreiten abwechselnd über beide Schultern Ausschau halten.
+   const wave=Math.sin(age*3.35+(typeof key==='number'?key*.74:0));
+   goal=reduced?0:.91*wave;
+  }
+  const last=memory.get(key), body=goal*((target||throwing)?.84:.88);
+  const old=last&&frame>=last.frame&&frame-last.frame<.25&&age>=last.age-.12?last.yaw:0;
+  const yaw=old+(body-old)*(1-Math.exp(-(target||throwing?17:9)*clamp(frame-(last?.frame??frame-.04),.001,.05)));
+  const head=clamp(goal-yaw+(target||throwing||reduced?0:.10*Math.sin(age*6.6)),-.5,.5);
+  memory.set(key,{yaw,frame,age});
+  return {yaw,head};
+ };
+}
 function squirrelStep(states,g,oldS,oldLane,dt){
  if(g.done||g.left){g.squirrelRide=g.squirrelOff=g.nutTime=0;return;}
  const oldOff=g.squirrelOff||0,oldRide=g.squirrelRide||0,oldShot=g.nutTime||0;
@@ -599,6 +636,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,eagleFormation,eagleCameraView,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,createSquirrelLook,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,eagleFormation,eagleCameraView,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

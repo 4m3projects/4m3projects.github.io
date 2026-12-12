@@ -186,6 +186,7 @@ const roundProps=makeProps('oval');
 const openProps=[],autumnProps=[];let autumnTrees;
 function create(canvas){
  const eagleFlight=R.createEagleFlight();
+ const squirrelLook=R.createSquirrelLook(), reducedSquirrels=matchMedia('(prefers-reduced-motion: reduce)');
  let eagleCourse, eagleDistance=0;
 const c=canvas.getContext('2d',{alpha:false});
 const racePC=Math.cos(.105),racePS=Math.sin(.105),previewPC=Math.cos(.12),previewPS=Math.sin(.12);
@@ -394,16 +395,18 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
 function vertex(s,n,y=0){const p=road(s,n);return proj(p.x,y,p.z);}
 // Small 3D rig, not a billboard. Reuse the runner mesh and depth-sort all
 // visible squirrel faces, including paws and a curling, independently hinged tail.
-function squirrelArt(s,lane,base,yaw,pose,clock){
+function squirrelArt(s,lane,base,yaw,pose,clock,headYaw=0){
  const origin=road(s,lane),a=origin.a+yaw,ss=Math.sin(a),cc=Math.cos(a);
  const [pitch,squat,fore,foreY,hind,hindY,tailPitch,nod]=pose,pc=Math.cos(pitch),ps=Math.sin(pitch);
- const faces=[];
+ const faces=[],hc=Math.cos(headYaw),hs=Math.sin(headYaw);
  const P=(x,y,z)=>proj(origin.x+x*cc-z*ss,base+y,origin.z+x*ss+z*cc);
- function body(cx,cy,cz,rx,ry,rz,key,rot=0,rigged=true){
+ function body(cx,cy,cz,rx,ry,rz,key,rot=0,rigged=true,head=false){
   const vs=[],C=Math.cos(rot),S=Math.sin(rot),inks=squirrelInk[key];
   for(const [vx,vy,vz] of mesh.vertices){
    const ly=vy*ry,lz=vz*rz,y=cy+ly*C-lz*S,z=cz+ly*S+lz*C;
-   vs.push(rigged?P(cx+vx*rx,.21+(y-.21)*pc+z*ps,z*pc-(y-.21)*ps):P(cx+vx*rx,y,z));
+   let x=cx+vx*rx,zz=z;
+   if(head){const dz=z-.195;zz=.195+x*hs+dz*hc;x=x*hc-dz*hs;}
+   vs.push(rigged?P(x,.21+(y-.21)*pc+zz*ps,zz*pc-(y-.21)*ps):P(x,y,zz));
   }
   for(const [i,j,k,l,shade] of mesh.faces){
    const a=vs[i],b=vs[j],c=vs[k],d=vs[l];if(!a||!b||!c||!d)continue;
@@ -414,15 +417,15 @@ function squirrelArt(s,lane,base,yaw,pose,clock){
  const torso=.23*squat,headY=.455*squat,headZ=.195,stretch=1+(1-squat)*.45;
  body(0,torso,-.012,.133,.188*squat,.218*stretch,'red');
  body(0,torso+.04,.105,.116,.135*squat,.146,'cream',-.27);
- body(0,headY,headZ,.136,.128,.145,'red',nod);
- body(0,headY-.044+nod*.07,.309,.094,.068,.102,'cream',nod);
- body(0,headY-.02+nod*.105,.398,.039,.034,.033,'paw');
+ body(0,headY,headZ,.136,.128,.145,'red',nod,true,true);
+ body(0,headY-.044+nod*.07,.309,.094,.068,.102,'cream',nod,true,true);
+ body(0,headY-.02+nod*.105,.398,.039,.034,.033,'paw',0,true,true);
  for(const side of [-1,1]){
   const x=side*.09,earZ=headZ-.048+nod*.06;
-  body(x,headY+.115,earZ,.041,.092,.039,'red',-.33+nod*1.4);
-  body(x+side*.012,headY+.112,earZ+.018,.025,.060,.019,'pink',-.33+nod*1.4);
-  body(side*.117,headY+.014+nod*.045,.262,.024,.032,.034,'paw');
-  body(side*.130,headY+.023+nod*.045,.274,.009,.010,.009,'cream');
+  body(x,headY+.115,earZ,.041,.092,.039,'red',-.33+nod*1.4,true,true);
+  body(x+side*.012,headY+.112,earZ+.018,.025,.060,.019,'pink',-.33+nod*1.4,true,true);
+  body(side*.117,headY+.014+nod*.045,.262,.024,.032,.034,'paw',0,true,true);
+  body(side*.130,headY+.023+nod*.045,.274,.009,.010,.009,'cream',0,true,true);
   for(const f of [true,false]){
    const z=f?.14:-.15,reach=f?fore:hind,lift=f?foreY:hindY;
    const nearPaw=side===1?.018:0;
@@ -478,13 +481,14 @@ function squirrelMarker(o,frame){
  }
 
 }
-function squirrelRider(g,id,support,frame){
+function squirrelRider(g,id,support,frame,group){
  if(!(g.squirrelRide>0||g.squirrelOff>0)||g.ghost||g.done)return;
  const sy=animals[id]?.size?.[1]??1,back=support.saddle??(sy*.81+support.lift);
  const exit=g.squirrelOff>0?R.clamp(1-g.squirrelOff/R.squirrelOff,0,1):null;
  const entry=g.squirrelRide>0?R.clamp((R.squirrelRide-g.squirrelRide)/.44,0,1):1;
  const mode=exit!==null?'dismount':entry<1?'mount':'ride',progress=exit??entry;
- const arc=mode==='ride'?{x:0,back:0,y:back,yaw:.59}:squirrelTransfer(mode,progress,back);
+ const look=squirrelLook(g,group,frame,reducedSquirrels.matches), seated=squareEase(entry)*(1-squareEase(exit??0));
+ const arc=mode==='ride'?{x:0,back:0,y:back,yaw:look.yaw}:squirrelTransfer(mode,progress,back);
  const settle=exit!==null?-.70*progress-Math.min(1.7,g.speed*R.squirrelOff*progress*.35):0;
  const stride=mode==='ride'?g.stride*.68:frame;
  const throwPhase=g.nutTime>0?R.clamp((R.nutAir-g.nutTime)/.28,0,1):0;
@@ -494,7 +498,8 @@ function squirrelRider(g,id,support,frame){
   const shadow=vertex(s,lane,.014);
   if(shadow)oval(shadow.x,shadow.y,shadow.k*.25,shadow.k*.076,'#45311e45');
  }
- squirrelArt(s,lane,arc.y,arc.yaw,squirrelPose(mode,progress,stride,throwPhase,g.speed/R.maxSpeed),frame);
+ const yaw=mode==='ride'?look.yaw:arc.yaw+(look.yaw-arc.yaw)*seated;
+ squirrelArt(s,lane,arc.y,yaw,squirrelPose(mode,progress,stride,throwPhase,g.speed/R.maxSpeed),frame,look.head*seated);
 }
 
 function nutArt(o){
@@ -778,8 +783,9 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    for(let i=decks.length-1;i>=0;i--)raftArt({deck:decks[i],ferry,index:i},frame);
   }
  }
+ const squirrelGroup=woodland?[g,...rivals].filter(r=>r&&!r.ghost&&!r.left):[];
  if(courseId==='squirrels'){
-  const group=[g,...rivals].filter(r=>r&&!r.ghost&&!r.left);
+  const group=squirrelGroup;
   for(const spot of R.squirrelSpotsNear(g)){
    if(spot.s<g.s-.3||spot.s>g.s+58)continue;
    const p=vertex(spot.s,spot.lane,.035);
@@ -841,12 +847,12 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    const otherFeature=R.featureAt(courseId,r.s),support=landingRender(otherFeature,r,worldClock);
    nutReaction(r,support);
    animal(o.pos,r.stride,r.speed>.1||support.swimming,0,support.lift,r.jumpTime,r.animal,frame,bend,v,r.ghost,support);
-   if(courseId==='squirrels'){squirrelRider(r,r.animal,support,frame);nutBubble(r,support,r.animal);}
+   if(courseId==='squirrels'){squirrelRider(r,r.animal,support,frame,squirrelGroup);nutBubble(r,support,r.animal);}
    waterLanding(otherFeature,r);
    if(r.ghost)c.restore();
   }
   else if(o.kind==='runner'){const support=landingRender(special,g,worldClock);nutReaction(g,support);animal(runner,g.stride,g.speed>.1||support.swimming,support.turn||support.climbing?0:steer,support.lift,g.jumpTime,id,frame,renderBend,speed,false,support);
-   if(courseId==='squirrels'){squirrelRider(g,id,support,frame);nutBubble(g,support,id);}
+   if(courseId==='squirrels'){squirrelRider(g,id,support,frame,squirrelGroup);nutBubble(g,support,id);}
    waterLanding(special,g);
   }
   else if(o.kind==='gate'){
