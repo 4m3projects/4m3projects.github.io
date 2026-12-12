@@ -177,6 +177,45 @@ function featureRise(h,s){
  const t=(s-h.gate)/(h.end-h.gate);
  return 2.35*(1-t)+Math.sin(Math.PI*t)*4.7;
 }
+// Adler und getragenes Tier teilen sich dieselbe sichtbare Flugspur.
+// Nur die Darstellung weicht aus: Rang, Kontrahenten und Rennuhr bleiben unverändert.
+function eagleFormation(h,racers){
+ const lanes=new Map();
+ if(h?.kind!=='eagle')return lanes;
+ const nearby=racers.filter(r=>r&&!r.ghost&&!r.left&&!r.done&&r.s>h.gate&&r.s<h.end+7)
+  .sort((a,b)=>a.lane-b.lane||String(a.id??'').localeCompare(String(b.id??'')));
+ if(nearby.length<2)return lanes;
+ const desired=nearby.map(r=>r.lane), gap=7;
+ // Längs versetzte Adler brauchen weniger seitlichen Abstand. Kleine
+ // Gruppen genügen; die Übungsrunde und der Bestzeitgeist bleiben unberührt.
+ for(let iter=0;iter<18;iter++)for(let i=0;i<nearby.length;i++)for(let j=i+1;j<nearby.length;j++){
+  const ds=Math.abs(nearby[j].s-nearby[i].s);
+  if(ds>=gap)continue;
+  const needed=Math.sqrt(gap*gap-ds*ds), overlap=needed-(desired[j]-desired[i]);
+  if(overlap>0){desired[i]-=overlap/2;desired[j]+=overlap/2;}
+ }
+ nearby.forEach((r,i)=>{
+  const takeoff=ease(clamp((r.s-h.gate)/1.2,0,1));
+  const landing=1-ease(clamp((r.s-h.end-.82)/6.18,0,1));
+  const fade=takeoff*landing;
+  lanes.set(r,lerp(r.lane,desired[i],fade));
+ });
+ return lanes;
+}
+function eagleCameraView(formation,r){
+ const own=formation.get(r);
+ if(own==null)return {lane:r.lane,space:0};
+ let neighbor=null, distance=Infinity;
+ for(const [a,lane] of formation){
+  if(a===r||Math.abs(r.s-a.s)>=7)continue;
+  const d=Math.hypot(2*(r.s-a.s),own-lane);
+  if(d<distance){neighbor={a,lane};distance=d;}
+ }
+ if(!neighbor)return {lane:own,space:0};
+ const offset=Math.max(Math.abs(own-r.lane),Math.abs(neighbor.lane-neighbor.a.lane));
+ const space=ease(clamp(offset/2.5,0,1))*ease(clamp((7-Math.abs(r.s-neighbor.a.s))/3,0,1));
+ return {lane:lerp(own,(own+neighbor.lane)/2,space),space};
+}
 // Rein visuell: ein durchgehender Flug pro Adler, ohne Einfluss aufs Rennen.
 function createEagleFlight(){
  const tau=2*Math.PI, rate=tau/5.6, birds=[];
@@ -217,7 +256,7 @@ function createEagleFlight(){
    if(birds.some(b=>b.key===key))continue;
    let b=birds.find(b=>b.key===null&&b.phase==='orbit')||birds.find(b=>b.key===null);
    if(!b){b=fresh();b.bias+=1;birds.push(b);}
-   b.from=b.last||(birds[0]===b?orbit(h,t*rate+b.bias):{s:h.gate-3,lane:r.lane,y:5.4,yaw:0,bank:0});
+   b.from=b.last||(birds[0]===b?orbit(h,t*rate+b.bias):{s:h.gate-3,lane:r.lane+(r.lane>=0?2.8:-2.8),y:6.8,yaw:0,bank:0});
    b.key=key;b.phase='pickup';b.start=t;
   }
   return birds.map((b,i)=>{
@@ -560,6 +599,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,featureAt,featureHint,featureRise,eagleFormation,eagleCameraView,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);
