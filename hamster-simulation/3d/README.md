@@ -23,10 +23,10 @@ Alles ist in Zentimetern, so wie im Spielstand. Die Einrichtung entsteht im Brow
 | Hamster | Goldhamster 16 cm, Dsungare 9 cm, Roborowski 6,5 cm (Nase bis Schwanz) |
 | Laufrad | Innendurchmesser aus dem Kauf (`state.diameter`, 20 bis 32 cm), Lauffläche ≈ ⅓ davon (7 bis 12 cm), geschlossene Rückwand, Standfuß |
 | Sandbad | Innenmaß und Sandtiefe aus `sandOptions`, Sandzone füllt die ganze Reihe |
-| Mehrkammernhaus | 32 × 22 × 14 cm (Goldhamster) oder 24 × 18 × 11 cm, Bogentür vorn, Bretterdach |
+| Mehrkammernhaus | 32 × 22 × 14 cm (Goldhamster) oder 24 × 18 × 11 cm, Bogentür vorn und Dachluke |
 | Weitere | Keramikversteck, Korkgang mit Ebene, Keramik- und Schieferplatte, Buddelbox mit Scheibe, Haselzweig, Wassernapf (auch auf dem Hausdach) |
 
-Laufrad und Sandbad stehen auf einem Podest bei 40 % der Einstreuhöhe; um sie herum fällt die Einstreu ab („Rad und Sandzone frei halten“). Alles andere steht auf der Einstreu.
+Das Mehrkammernhaus steht auf Stützen unter der Einstreu. Nur das bündige Dach mit der Luke und ggf. der Napf bleiben sichtbar. Die Sandbäder und Buddelbox liegen eingelassen, die Platten fast bündig. Das Laufrad steht frei auf einer tieferen Fläche, wenn es nach oben Platz braucht. Die Keramikverstecke stehen als niedrige Deckung auf der Einstreu.
 
 ## Verhalten
 

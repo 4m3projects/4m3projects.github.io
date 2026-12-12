@@ -15,9 +15,9 @@ const basis = new URL('./', import.meta.url);
 const LAENGE = { gold: 16, dsungare: 9, robo: 6.5 };
 const FELL = { gold: 'gold', dsungare: 'dsungare', robo: 'robo' };
 const MODELL_LAENGE = 1.2; // Länge des Modells in Modelleinheiten (siehe 3d4m3/hamster/README.md)
-// Laufrad und Sandbad stehen auf einem niedrigen Podest; die Einstreu bleibt dort flach
-// („Rad und Sandzone frei halten“), damit sich das Rad frei dreht und der Sand sauber bleibt.
-const FREI = id => id === 'wheel' || id.startsWith('sand');
+const sand = id => id.startsWith('sand');
+const eingesenkt = id => id === 'house' || sand(id) || id === 'digbox';
+const direkteUnterlage = id => ['wheel','cork','ceramic','slate'].includes(id);
 
 let modell = null;
 const felle = new Map();
@@ -107,17 +107,30 @@ export async function start(container, habitat) {
     const L = state.length, W = state.width, H = state.height, T = state.depth;
     const gruppe = new THREE.Group();
     const X = x => x - L / 2, Z = y => y - W / 2;
-    // Mulden in der Einstreu um Laufrad und Sandbad
-    const mulden = fittings.filter(o => FREI(o.id)).map(o => ({ l: o.left - .8, r: o.right + .8, b: o.back - .8, f: o.front + .8 }));
-    const rampe = Math.max(8, T * .9), podest = Math.round(T * .4);
+    // Zusammenhängende Einstreu. Nur beim Laufrad tiefer gehen, wenn der Käfig
+    // sonst nicht genug Höhe lässt. Haus und Schalen sind keine erhöhten Podeste.
+    const wheel = fittings.find(o => o.id === 'wheel');
+    const radstand = Math.max(0, Math.min(T, H - state.diameter - 5.2));
+    const loecher = fittings.filter(o => eingesenkt(o.id)).map(o => {
+      const rand = sand(o.id) ? 1.5 : .48; // Boden und Objekt überlappen am Rand.
+      return { l: o.left + rand, r: o.right - rand, b: o.back + rand, f: o.front - rand };
+    });
+    function abstand(o, x, y) {
+      return Math.hypot(Math.max(o.left - x, 0, x - o.right), Math.max(o.back - y, 0, y - o.front));
+    }
+    function grundhoehe(x, y) {
+      const k = wheel ? THREE.MathUtils.clamp(1 - abstand(wheel, x, y) / 10, 0, 1) : 0;
+      return T - (T - radstand) * k * k * (3 - 2 * k);
+    }
+    const aussen = fittings.filter(o => eingesenkt(o.id)).map(o => ({o,h:grundhoehe(o.x,o.y)}));
     function einstreu(x, y) {
-      let tief = 0;
-      for (const m of mulden) {
-        const dx = Math.max(m.l - x, 0, x - m.r), dy = Math.max(m.b - y, 0, y - m.f);
-        const k = Math.max(0, 1 - Math.hypot(dx, dy) / rampe);
-        tief = Math.max(tief, k * k * (3 - 2 * k));
+      let h = grundhoehe(x,y), dist = Infinity;
+      for (const f of aussen) {
+        const d = abstand(f.o,x,y);
+        if(d<dist){dist=d;h=THREE.MathUtils.lerp(grundhoehe(x,y),f.h,1-THREE.MathUtils.clamp(d/2.5,0,1));}
       }
-      return T - (T - podest) * tief + Math.sin(x * .41 + y * .23) * .25 + Math.sin(x * .13 - y * .37) * .35;
+      const flach = THREE.MathUtils.clamp(Math.min(...fittings.map(o => abstand(o, x, y))) / 4, 0, 1);
+      return h + flach * (Math.sin(x * .41 + y * .23) * .25 + Math.sin(x * .13 - y * .37) * .35);
     }
     // Boden, Glas und Rahmen
     const boden = new THREE.Mesh(new THREE.BoxGeometry(L + 2, 1, W + 2), new THREE.MeshStandardMaterial({ color: '#2e3b33', roughness: .9 }));
@@ -125,14 +138,25 @@ export async function start(container, habitat) {
     const tisch = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, W * 5), new THREE.ShadowMaterial({ opacity: .28 }));
     tisch.rotation.x = -Math.PI / 2; tisch.position.y = -1; tisch.receiveShadow = true; gruppe.add(tisch);
     // Einstreu als Höhenfeld
-    const nx = Math.ceil(L / 1.6), ny = Math.ceil(W / 1.6);
-    const oben = new THREE.PlaneGeometry(L, W, nx, ny); oben.rotateX(-Math.PI / 2);
-    const p = oben.attributes.position, uv = oben.attributes.uv;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) + L / 2, y = p.getZ(i) + W / 2;
-      p.setY(i, einstreu(x, y)); uv.setXY(i, x / 22, y / 22);
+    // Exakt an den Ausschnitten unterteilen, damit Streu die Sandfläche und
+    // die Dachluke nicht verdeckt (auch nicht nach einem Kamerawechsel).
+    const koordinaten = (mass, kanten) => {
+      const n = Math.ceil(mass / 1.6);
+      return [...new Set([...Array.from({ length:n+1 }, (_,i) => i*mass/n), ...kanten])].sort((a,b) => a-b);
+    };
+    const xs = koordinaten(L, loecher.flatMap(o=>[o.l,o.r])), zs = koordinaten(W, loecher.flatMap(o=>[o.b,o.f]));
+    const pos = [], uvs = [], idx = [];
+    for (const z of zs) for (const x of xs) { pos.push(X(x),einstreu(x,z),Z(z)); uvs.push(x/22,z/22); }
+    for (let j=0;j<zs.length-1;j++) for (let i=0;i<xs.length-1;i++) {
+      const x=(xs[i]+xs[i+1])/2,z=(zs[j]+zs[j+1])/2;
+      if (loecher.some(o=>x>o.l&&x<o.r&&z>o.b&&z<o.f)) continue;
+      const q=j*xs.length+i, r=q+xs.length;
+      idx.push(q,r,q+1,q+1,r,r+1);
     }
-    oben.computeVertexNormals();
+    const oben = new THREE.BufferGeometry();
+    oben.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    oben.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    oben.setIndex(idx); oben.computeVertexNormals();
     const streu = new THREE.Mesh(oben, new THREE.MeshStandardMaterial({ map: textur.einstreu(), roughness: 1 }));
     streu.receiveShadow = true; gruppe.add(streu);
     // Seiten der Einstreu: hinter dem Glas sieht man die Schichten und Gänge
@@ -170,11 +194,25 @@ export async function start(container, habitat) {
       if (o.id === 'sand2' || o.id === 'sand3') mass.sandtiefe = 7;
       const obj = einrichtung(o.id, mass);
       if (!obj) continue;
-      const y = FREI(o.id) ? podest - .2 : einstreu(o.x, o.y) - .3;
+      const ud = obj.userData, oberkante = einstreu(o.x, o.y);
+      let y = oberkante;
+      if (o.id === 'wheel') y = radstand;
+      else if (o.id === 'house') y = Math.max(0, oberkante - ud.dachFlaeche + .4);
+      else if (sand(o.id)) y = Math.max(0, oberkante - ud.rand + .55);
+      else if (o.id === 'digbox') y = Math.max(0, oberkante - ud.hoehe + .9);
+      else if (o.id === 'cork') y = Math.max(0, oberkante - ud.hoehe * .55);
+      else if (o.id === 'ceramic' || o.id === 'slate') y -= ud.oberflaeche * .75;
+      else if (o.id === 'hazel') y -= .65;
       obj.position.set(X(o.x), y, Z(o.y));
       obj.userData.id = o.id; obj.userData.feld = o;
       gruppe.add(obj); dinge.push(obj);
-      const ud = obj.userData;
+      if (state.supports.includes(o.id) && y > .8 && (eingesenkt(o.id) || direkteUnterlage(o.id))) {
+        const s = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, y, 1.3), material.holzDunkel(), 4);
+        let i=0;
+        for (const a of [-1,1]) for (const b of [-1,1])
+          s.setMatrixAt(i++, new THREE.Matrix4().makeTranslation(X(o.x+a*o.w*.29),y/2,Z(o.y+b*o.d*.29)));
+        gruppe.add(s);
+      }
       if (ud.oberflaeche !== undefined) flaechen.push({ o, y: y + ud.oberflaeche });
       if (o.id === 'house' && state.waterOnHouse) {
         const napf = einrichtung('water', { w: 8, d: 8 });
@@ -188,10 +226,10 @@ export async function start(container, habitat) {
     sonne.target.position.set(0, 0, 0);
     Object.assign(sonne.shadow.camera, { left: -s * .7, right: s * .7, top: s * .7, bottom: -s * .7, near: 1, far: H * 5 });
     sonne.shadow.camera.updateProjectionMatrix();
-    welt = { gruppe, L, W, H, T, podest, X, Z, einstreu, dinge, flaechen, state };
+    welt = { gruppe, L, W, H, T, X, Z, einstreu, dinge, flaechen, state };
     welt.boden = (x, y) => {
       let h = einstreu(x, y);
-      for (const f of flaechen) if (x > f.o.left && x < f.o.right && y > f.o.back && y < f.o.front && !FREI(f.o.id)) h = Math.max(h, f.y);
+      for (const f of flaechen) if (x > f.o.left && x < f.o.right && y > f.o.back && y < f.o.front && !sand(f.o.id)) h = Math.max(h, f.y);
       return h;
     };
     welt.ding = id => dinge.find(d => d.userData.id === id);
@@ -262,8 +300,9 @@ export async function start(container, habitat) {
       const haus = welt.ding('house');
       if (haus) {
         const tief = Math.min(1, Math.max(0, (T - ort.z) / 6));
-        x = lerp(x, haus.position.x, tief * .55); zz = lerp(zz, haus.position.z, tief * .55);
-        y = haus.position.y + .4 + (1 - tief) * (y - haus.position.y - .4);
+        const luke = haus.userData.luke;
+        x = haus.position.x + luke.x; zz = haus.position.z + luke.z;
+        y = haus.position.y + luke.y - tief * (luke.y - .4);
       }
       sichtbar = z.phase !== 'hidden';
     }
