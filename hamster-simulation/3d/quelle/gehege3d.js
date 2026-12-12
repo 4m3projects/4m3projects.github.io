@@ -36,7 +36,7 @@ export function webglMoeglich() {
   try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-export async function start(container, habitat) {
+export async function start(container, habitat, { editor = false } = {}) {
   if (!webglMoeglich()) throw new Error('WebGL fehlt');
   const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -46,12 +46,16 @@ export async function start(container, habitat) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .92;
   renderer.domElement.tabIndex = 0;
-  renderer.domElement.setAttribute('aria-label','3D-Gehege: Pfeiltasten verschieben die Ansicht.');
+  renderer.domElement.setAttribute('aria-label',editor
+    ? '3D-Bauplan: Pfeiltasten verschieben den Blick. Beim Platzieren: Pfeiltasten bewegen das Teil, Enter legt es ab.'
+    : '3D-Gehege: Pfeiltasten verschieben die Ansicht.');
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+  const raum = new RoomEnvironment(), umgebung = pmrem.fromScene(raum, .04);
+  scene.environment = umgebung.texture;
+  raum.dispose();
   scene.environmentIntensity = .45;
   pmrem.dispose();
   scene.add(new THREE.HemisphereLight('#fff4dc', '#3c5a4b', 1.3));
@@ -68,7 +72,7 @@ export async function start(container, habitat) {
   controls.zoomToCursor = true;
   controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
   controls.keyPanSpeed = 12;
-  controls.listenToKeyEvents(renderer.domElement);
+  if (!editor) controls.listenToKeyEvents(renderer.domElement);
   function panMode(nurSchieben) {
     controls.mouseButtons.LEFT = nurSchieben ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
     controls.touches.ONE = nurSchieben ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
@@ -92,7 +96,7 @@ export async function start(container, habitat) {
   let selbstGedreht = false;
   controls.addEventListener('start', () => { selbstGedreht = true; drehung = null; });
   renderer.domElement.addEventListener('keydown', e => {
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(editor||e.altKey||e.ctrlKey||e.metaKey)return;
     const keys = { '+':'zoom-in', '=':'zoom-in', '-':'zoom-out', '−':'zoom-out', '[':'turn-left', ']':'turn-right' };
     const cmd=keys[e.key];
     if(cmd){e.preventDefault();step(cmd);}
@@ -126,8 +130,15 @@ export async function start(container, habitat) {
 
   // ------------------------------------------------------------ Gehege
   function baue(state, fittings) {
-    if (welt) { scene.remove(welt.gruppe); welt.gruppe.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-    const L = state.length, W = state.width, H = state.height, T = state.depth;
+    const L = state.length, W = state.width, H = state.height;
+    const fuellung = !editor || state.bedding;
+    const T = fuellung ? state.depth : 0;
+    const massNeu = !welt || welt.L !== L || welt.W !== W || welt.H !== H;
+    if (welt) entsorgeGehege(welt);
+    const eigeneMaterialien = [];
+    function baumaterial(props, type=THREE.MeshStandardMaterial) {
+      const m = new type(props); eigeneMaterialien.push(m); return m;
+    }
     const gruppe = new THREE.Group();
     const X = x => x - L / 2, Z = y => y - W / 2;
     // Zusammenhängende Einstreu. Nur beim Laufrad tiefer gehen, wenn der Käfig
@@ -156,13 +167,14 @@ export async function start(container, habitat) {
       return h + flach * (Math.sin(x * .41 + y * .23) * .25 + Math.sin(x * .13 - y * .37) * .35);
     }
     // Boden, Glas und Rahmen
-    const boden = new THREE.Mesh(new THREE.BoxGeometry(L + 2, 1, W + 2), new THREE.MeshStandardMaterial({ color: '#2e3b33', roughness: .9 }));
+    const boden = new THREE.Mesh(new THREE.BoxGeometry(L + 2, 1, W + 2), baumaterial({ color: fuellung ? '#2e3b33' : '#8c998b', roughness: .9 }));
     boden.position.y = -.5; boden.receiveShadow = true; gruppe.add(boden);
-    const tisch = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, W * 5), new THREE.ShadowMaterial({ opacity: .28 }));
+    const tisch = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, W * 5), baumaterial({ opacity: .28 }, THREE.ShadowMaterial));
     tisch.rotation.x = -Math.PI / 2; tisch.position.y = -1; tisch.receiveShadow = true; gruppe.add(tisch);
     // Einstreu als Höhenfeld
     // Exakt an den Ausschnitten unterteilen, damit Streu die Sandfläche und
     // die Dachluke nicht verdeckt (auch nicht nach einem Kamerawechsel).
+    if (fuellung) {
     const koordinaten = (mass, kanten) => {
       const n = Math.ceil(mass / 1.6);
       return [...new Set([...Array.from({ length:n+1 }, (_,i) => i*mass/n), ...kanten])].sort((a,b) => a-b);
@@ -180,10 +192,10 @@ export async function start(container, habitat) {
     oben.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     oben.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
     oben.setIndex(idx); oben.computeVertexNormals();
-    const streu = new THREE.Mesh(oben, new THREE.MeshStandardMaterial({ map: textur.einstreu(), roughness: 1 }));
+    const streu = new THREE.Mesh(oben, baumaterial({ map: textur.einstreu(), roughness: 1 }));
     streu.receiveShadow = true; gruppe.add(streu);
     // Seiten der Einstreu: hinter dem Glas sieht man die Schichten und Gänge
-    const seiten = new THREE.MeshStandardMaterial({ map: textur.schichten(), roughness: 1 });
+    const seiten = baumaterial({ map: textur.schichten(), roughness: 1 });
     const kanten = [[[0, W], [L, W]], [[L, W], [L, 0]], [[L, 0], [0, 0]], [[0, 0], [0, W]]];
     for (const [[x0, y0], [x1, y1]] of kanten) {
       const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 1.6), pos = [], uvs = [], idx = [];
@@ -198,8 +210,9 @@ export async function start(container, habitat) {
       g.setIndex(idx); g.computeVertexNormals();
       gruppe.add(new THREE.Mesh(g, seiten));
     }
-    const glas = new THREE.MeshPhysicalMaterial({ color: '#dff8ef', roughness: .05, transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide });
-    const rahmen = new THREE.MeshStandardMaterial({ color: '#33443b', roughness: .5, metalness: .3 });
+    }
+    const glas = baumaterial({ color: '#dff8ef', roughness: .05, transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide }, THREE.MeshPhysicalMaterial);
+    const rahmen = baumaterial({ color: '#33443b', roughness: .5, metalness: .3 });
     for (const [w, x, z, ry] of [[L, 0, -W / 2, 0], [L, 0, W / 2, 0], [W, -L / 2, 0, Math.PI / 2], [W, L / 2, 0, Math.PI / 2]]) {
       const scheibe = new THREE.Mesh(new THREE.PlaneGeometry(w, H), glas);
       scheibe.position.set(x, H / 2, z); scheibe.rotation.y = ry; scheibe.renderOrder = 2; gruppe.add(scheibe);
@@ -229,10 +242,14 @@ export async function start(container, habitat) {
       else if (o.id === 'cork') y = Math.max(0, oberkante - ud.hoehe * .55);
       else if (o.id === 'ceramic' || o.id === 'slate') y -= ud.oberflaeche * .75;
       else if (o.id === 'hazel') y -= .65;
+      if (!fuellung) {
+        const stuetze = o.id==='wheel' ? Math.min(9, Math.max(0, H-state.diameter-4)) : ['house','cork'].includes(o.id) ? 20 : 25;
+        y = state.supports.includes(o.id) ? stuetze : 0;
+      }
       obj.position.set(X(o.x), y, Z(o.y));
       obj.userData.id = o.id; obj.userData.feld = o;
       gruppe.add(obj); dinge.push(obj);
-      if (state.supports.includes(o.id) && y > .8 && (eingesenkt(o.id) || direkteUnterlage(o.id))) {
+      if (state.supports.includes(o.id) && y > .8 && (!fuellung || eingesenkt(o.id) || direkteUnterlage(o.id))) {
         const s = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, y, 1.3), material.holzDunkel(), 4);
         let i=0;
         for (const a of [-1,1]) for (const b of [-1,1])
@@ -243,7 +260,8 @@ export async function start(container, habitat) {
       if (o.id === 'house' && state.waterOnHouse) {
         const napf = einrichtung('water', { w: 8, d: 8 });
         napf.position.set(X(o.right - 4), y + ud.dachFlaeche, Z(o.back + 4));
-        gruppe.add(napf);
+        napf.userData.id = 'water';
+        gruppe.add(napf); dinge.push(napf);
       }
     }
     scene.add(gruppe);
@@ -252,14 +270,19 @@ export async function start(container, habitat) {
     sonne.target.position.set(0, 0, 0);
     Object.assign(sonne.shadow.camera, { left: -s * .7, right: s * .7, top: s * .7, bottom: -s * .7, near: 1, far: H * 5 });
     sonne.shadow.camera.updateProjectionMatrix();
-    welt = { gruppe, L, W, H, T, X, Z, einstreu, dinge, flaechen, state };
+    welt = { gruppe, L, W, H, T, X, Z, einstreu, dinge, flaechen, state, eigeneMaterialien };
     welt.boden = (x, y) => {
       let h = einstreu(x, y);
       for (const f of flaechen) if (x > f.o.left && x < f.o.right && y > f.o.back && y < f.o.front && !sand(f.o.id)) h = Math.max(h, f.y);
       return h;
     };
     welt.ding = id => dinge.find(d => d.userData.id === id);
-    einpassen(true);
+    if (massNeu) selbstGedreht = false;
+    einpassen(massNeu || !selbstGedreht);
+  }
+  function entsorgeGehege(w) {
+    scene.remove(w.gruppe); w.gruppe.traverse(o => { o.geometry?.dispose(); });
+    w.eigeneMaterialien.forEach(m => m.dispose());
   }
 
   // ------------------------------------------------------------ Hamster
@@ -420,34 +443,71 @@ export async function start(container, habitat) {
     }
     controls.update();
     begrenzeBlick();
-    zeige(dt);
+    if (!editor) zeige(dt);
     renderer.render(scene, camera);
   }
 
-  // Antippen des Hauses: Hamster geht hinein oder kommt heraus
+  // Raycasting mit derselben Kamera wie das Bild: Das Objekt unter dem Finger
+  // und der Auftreffpunkt auf dem Boden bleiben beim Drehen und Zoomen korrekt.
   const zeiger = new THREE.Vector2(), strahl = new THREE.Raycaster();
-  let unten = null;
-  const finger = new Set();
-  renderer.domElement.addEventListener('pointerdown', e => {
-    finger.add(e.pointerId);
-    unten = finger.size===1&&e.button===0&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey
-      ?[e.clientX,e.clientY,e.pointerId]:null;
-  });
-  renderer.domElement.addEventListener('pointermove', e => {
-    if(unten?.[2]===e.pointerId&&Math.hypot(e.clientX-unten[0],e.clientY-unten[1])>6)unten=null;
-  });
-  renderer.domElement.addEventListener('pointercancel', e => {finger.delete(e.pointerId);unten=null;});
-  renderer.domElement.addEventListener('lostpointercapture', e => {finger.delete(e.pointerId);});
-  renderer.domElement.addEventListener('pointerup', e => {
-    finger.delete(e.pointerId);
-    const start=unten;unten=null;
-    if(!start||start[2]!==e.pointerId||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6||!welt)return;
+  const ebene = new THREE.Plane(new THREE.Vector3(0,1,0),0), treffer = new THREE.Vector3();
+  function ray(x,y) {
     const r = renderer.domElement.getBoundingClientRect();
-    zeiger.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    strahl.setFromCamera(zeiger, camera);
-    const haus = welt.ding('house');
-    if (haus && strahl.intersectObject(haus, true).length) habitat.houseClicked();
-  });
+    if (!welt || !r.width || !r.height) return null;
+    camera.updateMatrixWorld();
+    zeiger.set((x-r.left)/r.width*2-1, -(y-r.top)/r.height*2+1);
+    strahl.setFromCamera(zeiger,camera);
+    return r;
+  }
+  function floorAt(x,y,offscreen=false) {
+    const r=ray(x,y);
+    if(!r||!offscreen&&(x<r.left||x>r.right||y<r.top||y>r.bottom))return null;
+    if (!strahl.ray.intersectPlane(ebene, treffer)) return null;
+    const p={x:treffer.x+welt.L/2,y:treffer.z+welt.W/2};
+    return offscreen||p.x>=0&&p.x<=welt.L&&p.y>=0&&p.y<=welt.W ? p : null;
+  }
+  function pieceAt(x,y) {
+    if(!ray(x,y))return null;
+    for (const hit of strahl.intersectObjects(welt.dinge,true)) {
+      let node=hit.object;
+      while(node&&!node.userData.id)node=node.parent;
+      if(node?.userData.id)return node.userData.id;
+    }
+    return null;
+  }
+  const mark = editor ? new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>new THREE.Vector3(x*.5,0,z*.5))),
+    new THREE.LineBasicMaterial({ color:'#a7ffbb', depthTest:false, transparent:true, opacity:.95 })
+  ) : null;
+  if(mark){mark.visible=false;mark.renderOrder=5;scene.add(mark);}
+  function placement(rect, conflict=false) {
+    if(!mark)return;
+    mark.visible=Boolean(rect&&welt);
+    if(!mark.visible)return;
+    mark.position.set(welt.X(rect.x),.08,welt.Z(rect.y));
+    mark.scale.set(rect.w,1,rect.d);
+    mark.material.color.set(conflict?'#ff8b67':'#a7ffbb');
+  }
+  if(!editor){
+    let unten = null;
+    const finger = new Set(), canvas=renderer.domElement;
+    canvas.addEventListener('pointerdown', e => {
+      finger.add(e.pointerId);
+      unten=finger.size===1&&e.button===0&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey?[e.clientX,e.clientY,e.pointerId]:null;
+    });
+    canvas.addEventListener('pointermove', e => {
+      if(unten?.[2]===e.pointerId&&Math.hypot(e.clientX-unten[0],e.clientY-unten[1])>6)unten=null;
+    });
+    canvas.addEventListener('pointercancel', e => {finger.delete(e.pointerId);unten=null;});
+    canvas.addEventListener('lostpointercapture', e => {finger.delete(e.pointerId);});
+    canvas.addEventListener('pointerup', e => {
+      finger.delete(e.pointerId);
+      const start=unten;unten=null;
+      if(!start||start[2]!==e.pointerId||Math.hypot(e.clientX-start[0],e.clientY-start[1])>6||!ray(e.clientX,e.clientY))return;
+      const haus=welt.ding('house');
+      if(haus&&strahl.intersectObject(haus,true).length)habitat.houseClicked();
+    });
+  }
 
   let laeuft = false;
   function aktiv(an) {
@@ -460,19 +520,22 @@ export async function start(container, habitat) {
     get state() { return welt?.state; },
     active: aktiv,
     async build(state, fittings) {
-      selbstGedreht = false;
+      if (!editor) selbstGedreht = false;
       baue(state, fittings);
+      if (editor) return;
       const art = state.species, h = await hamster(art);
       if (welt?.state !== state) return;
       if (figur) scene.remove(figur.halter);
       figur = h; scene.add(h.halter);
     },
     turn(richtung = 1) { drehung = { start: performance.now(), winkel: richtung * Math.PI / 4, bisher: 0 }; },
-    panMode, step,
+    panMode, step, floorAt, pieceAt, placement,
     reset() { selbstGedreht = false; drehung=null; if (welt) einpassen(true); },
     stop() {
-      aktiv(false); beobachter.disconnect(); controls.stopListenToKeyEvents(); controls.dispose();
-      renderer.dispose(); renderer.domElement.remove(); welt = null; figur = null;
+      aktiv(false); beobachter.disconnect(); if (!editor) controls.stopListenToKeyEvents(); controls.dispose();
+      if (welt) entsorgeGehege(welt);
+      if (mark) { mark.geometry.dispose(); mark.material.dispose(); }
+      umgebung.dispose(); sonne.shadow.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); welt = null; figur = null;
     },
   };
 }
