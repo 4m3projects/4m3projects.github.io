@@ -22,7 +22,8 @@ Tiere werden erst geladen, wenn sie im Rennen vorkommen (Adler nur auf der Adler
 ## Abbildung der Spielwerte
 
 - Spielkoordinaten `(x, z)` aus `TierRace.track()` werden als three.js `(x, y, -z)` gezeichnet, damit links und rechts wie in 2D bleiben.
-- Kamera wie in 2D: 4,9 Einheiten hinter dem Tier, 2,22 hoch, Horizont bei 37 % der Bildhöhe.
+- Die Kamera folgt 5,3 Einheiten hinter dem Tier auf Höhe 2,55. In niedrigen Querformaten neigt sie sich etwas stärker nach unten, damit die Pfoten über der Touchsteuerung sichtbar bleiben.
+- Die sieben Renntiere haben artspezifische Hüftbreiten. Bei neuen Exporten die Modellversion in `want()` sowie die Versionen von Modul und `tier-app.js` erhöhen. Stand, Lauf und Sprung aus der Rennkamera und in der Auswahl prüfen.
 - Animationen: `Laufen`/`Rennen` folgen `g.stride` (Beine passen zum Weg), `Springen` folgt `g.jumpTime`, `Schwimmen` bei der Rettung aus dem Wasser, `Schuetteln` nach einem Nusstreffer, `Idle` im Stand. Adler: `Tragen`/`Fliegen`, Eichhörnchen: `Sitzen`/`Werfen`.
 
 ## Ändern und neu bauen

@@ -266,7 +266,8 @@ export async function create(canvas) {
   const models = {}, pools = {}, wanted = new Set();
   function want(id) {
     if (models[id] || wanted.has(id)) return; wanted.add(id);
-    loadModel('tiere/' + FILES[id] + '.glb').then(m => { models[id] = m; onLoad(); }).catch(() => wanted.delete(id));
+    const version = id in GAIT ? '?v=2' : '';
+    loadModel('tiere/' + FILES[id] + '.glb' + version).then(m => { models[id] = m; onLoad(); }).catch(() => wanted.delete(id));
   }
   let onLoad = () => { };
   function makeActor(id, ghost) {
@@ -357,13 +358,15 @@ export async function create(canvas) {
     return true;
   }
   function frameCamera(g) {
-    const special = R.featureAt(courseId, g.s), cam = R.track(g.s - 4.9, g.lane * .9, courseId), ahead = R.track(g.s + 3, g.lane * .64, courseId);
-    let Y = 2.22, pitch = .105;
+    // Etwas mehr Abstand und Höhe zeigen Kopf und Pfoten auch beim Absprung.
+    const special = R.featureAt(courseId, g.s), cam = R.track(g.s - 5.3, g.lane * .9, courseId), ahead = R.track(g.s + 3, g.lane * .64, courseId);
+    // Bei niedrigen Querformaten Platz für die Touchsteuerung lassen.
+    let Y = 2.55, pitch = .15 + .05 * smooth((360 - H) / 140) * smooth(W / H - 1);
     if (special?.kind === 'eagle') { Y += R.featureRise(special, g.s) * .88; if (g.s >= special.at - 6 && g.s <= special.end + 5) { const t = clamp((g.s - (special.at - 6)) / 6, 0, 1) * clamp((special.end + 5 - g.s) / 5, 0, 1); pitch += t * .047; Y += t * .38; } }
     const heading = Math.atan2(-(ahead.x - cam.x), ahead.z - cam.z);
     camera.position.set(cam.x, Y, -cam.z);
     camera.rotation.set(-pitch, heading, 0, 'YXZ');
-    // Wie in 2D: Horizont bei 37 % der Höhe, Brennweite aus der Fenstergröße.
+    // Bildmitte bei 37 % der Höhe, Brennweite aus der Fenstergröße.
     const F = Math.max(H * .95, Math.min(W * .67, H * 1.52)), fullH = H * 1.26;
     camera.fov = 2 * Math.atan(fullH / 2 / F) * 180 / Math.PI; camera.aspect = W / fullH;
     camera.setViewOffset(W, fullH, 0, fullH / 2 - H * .37, W, H); camera.updateProjectionMatrix();
