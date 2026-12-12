@@ -8,10 +8,10 @@ let angle=-9,panX=0,panY=0,magnify=1,panning=false,drag=null,aim=null;
 const sideNames={front:'Vorne',back:'Hinten',left:'Links',right:'Rechts'};
 let s=H.initial(),chosen='house',status='',saveBlocked=false,liveReady=false,queue=Promise.resolve(),dialogFrom=null;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-const stickerHome='https://4m3projects.github.io/sticker4m3/stickers/andy/animated/';
+const stickerHome='https://4m3projects.github.io/sticker4m3/stickers/andy/web/';
 const stillAndy=new URL('assets/andy.webp',location.href).href;
 // Sticker4M3-Katalog: Winken (06), Einkaufen (49), Ablehnung (12), Nachdenken (04).
-// Nur die gerade sichtbare Pose laden; Sticker4M3 bleibt die einzige Quelle der Animationen.
+// Nur die gerade sichtbare Pose laden; Sticker4M3 bleibt die einzige Quelle: eigene WebP-Vorschauen für die Browser-Dialoge.
 const andyPoses={welcome:'06',shop:'49',warning:'12',explain:'04'};
 const reducedAndy=matchMedia('(prefers-reduced-motion: reduce)');
 let andyLines=[],andyStep=0,andyFrom=null,andyAfter=null,andyReading=false,andySpeech=null,andyMotion=true;
@@ -51,7 +51,7 @@ function drawAndy(){
 function showAndyPortrait(){
  const pose=andyPoses[andyLines[andyStep]?.pose],p=$('#andy-portrait'),fallback=$('#andy-fallback'),motion=$('#andy-motion');
  const animated=pose&&andyMotion&&!reducedAndy.matches;
- const src=animated?stickerHome+'andy-'+pose+'.png':stillAndy;
+ const src=animated?stickerHome+'andy-'+pose+'.webp':stillAndy;
  const label=animated?'Sticker-Animation pausieren':'Sticker-Animation abspielen';
  motion.dataset.mode=animated?'pause':'play';motion.title=label;motion.setAttribute('aria-label',label);
  if(p.dataset.src===src)return;
