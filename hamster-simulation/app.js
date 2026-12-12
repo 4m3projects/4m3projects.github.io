@@ -578,7 +578,12 @@ $('#help').onclick=()=>{
  ][s.stage];const sources=document.querySelector('.info details').cloneNode(true);
  openDialog('Hilfe',el('p',description),button('Andy kennenlernen',welcomeAndy),el('p','Unter „Seite“ wechselst du zwischen vorne, hinten, links und rechts. Mit + und − zoomst du. Aktiviere „Verschieben“, um den Plan zu ziehen. In 3D drehen die Pfeile, „Einpassen“ setzt die Kamera zurück.'),sources);
 };
-$('#habitat-help').onclick=()=>$('#help').click();
+$('#habitat-help').onclick=()=>{
+ openDialog('Gehege beobachten',
+ el('p','3D: Links verschiebst du den Bildausschnitt. Rechts drehst du mit ↶ und ↷, zoomst mit + und − und passt mit ⤢ das ganze Gehege wieder ein.'),
+ el('p','Ziehen und Pinch-Zoom funktionieren weiterhin. Am Computer: Gehege anklicken, dann Pfeiltasten zum Verschieben, + und − zum Zoomen, [ und ] zum Drehen. Alle Bildschirmtasten sind auch per Tab und Eingabetaste erreichbar.'),
+ el('p','Wenn dein Hamster ins Haus geht, ist er eine Weile nicht zu sehen. Mit „Haus beobachten“ kannst du den Hamster zur Luke schicken oder ihn wieder herauslocken.'));
+};
 function confirmReset(){
  const question=el('p','Möchtest du wirklich neu anfangen? Dein aktuelles Gehege und dein Vorrat werden zurückgesetzt. Andere 4M3-Spielstände bleiben unberührt.');
  const cancel=button('Abbrechen',()=>$('#dialog').close());

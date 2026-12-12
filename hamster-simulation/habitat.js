@@ -192,19 +192,19 @@ function pose(t){
  svg.dataset.behavior=phase;
 }
 function say(text, next){
- status.textContent=text;enter.textContent=next;enter.setAttribute('aria-label',next);
+ status.textContent=text;document.querySelector('#habitat-house-text').textContent=next;enter.setAttribute('aria-label',next);enter.title=next;
 }
 function change(next,target,ms){
  phase=next;from={...location};to=target;elapsed=0;started=0;phaseDuration=motion.matches&&['walk','down','up'].includes(next)?20:ms;
  if(next==='walk')facing=from.x>to.x?-1:1;
  if(next==='wait')act=null;
- if(next==='walk'||next==='leave')say('Dein Hamster erkundet das Gehege.','Haus beobachten');
- if(next==='enter')say(act==='wheel'?'Dein Hamster steigt ins Laufrad.':'Dein Hamster hüpft ins Sandbad.','Haus beobachten');
- if(next==='wheel')say('Dein Hamster rennt im Laufrad.','Haus beobachten');
- if(next==='sand')say('Dein Hamster wälzt sich im Sand und pflegt so sein Fell.','Haus beobachten');
- if(next==='down')say('Dein Hamster klettert in das Mehrkammernhaus.','Haus beobachten');
- if(next==='hidden')say('Dein Hamster ist im Mehrkammernhaus und gerade nicht zu sehen.','Weiter beobachten');
- if(next==='up')say('Dein Hamster kommt aus dem Mehrkammernhaus.','Haus beobachten');
+ if(next==='walk'||next==='leave')say('Erkundet das Gehege.','Haus beobachten');
+ if(next==='enter')say(act==='wheel'?'Steigt ins Laufrad.':'Hüpft ins Sandbad.','Haus beobachten');
+ if(next==='wheel')say('Rennt im Laufrad.','Haus beobachten');
+ if(next==='sand')say('Sandbad: Fellpflege.','Haus beobachten');
+ if(next==='down')say('Klettert ins Haus.','Haus beobachten');
+ if(next==='hidden')say('Im Haus, gerade unsichtbar.','Weiter beobachten');
+ if(next==='up')say('Kommt aus dem Haus.','Haus beobachten');
 }
 let phaseDuration=0;
 // Das bündige Hausdach ist begehbar, der Abstieg erfolgt nur an der Dachluke.
@@ -307,22 +307,23 @@ const api3d={
  sandDepth:s=>H.sandOptions[s.sandSize]?.depth||5
 };
 function use3d(){
- if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;cameraTools.hidden=false;setPan(schieben);real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
+ if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;cameraTools.hidden=false;turn.hidden=true;setPan(schieben);real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
  if(real3dFailed||loading3d)return;
- loading3d=import('./3d/gehege3d.min.js?v=4').then(m=>m.start(box3d,api3d)).then(r=>{
+ loading3d=import('./3d/gehege3d.min.js?v=5').then(m=>m.start(box3d,api3d)).then(r=>{
   real3d=r;loading3d=null;if(view==='3d'&&state)use3d();else r.active(false);
  },e=>{real3dFailed=true;loading3d=null;console.warn('3D-Ansicht nicht verfügbar, zeige die gezeichnete Ansicht.',e);});
 }
 document.querySelectorAll('[data-habitat-view]').forEach(b=>b.onclick=()=>setView(b.dataset.habitatView));
 turn.onclick=()=>{if(real3d&&view==='3d')real3d.turn(1);else{yaw=yaw>.12?-.32:yaw<-.12?0:.32;display();}};
 pan.onclick=()=>setPan(!schieben);
+cameraTools.querySelectorAll('[data-camera]').forEach(button=>button.onclick=()=>real3d?.step(button.dataset.camera));
 cameraReset.onclick=()=>real3d?.reset();
 enter.onclick=doorTrip;
 svg.addEventListener('click',e=>{if(e.target.closest('[data-furniture=house]'))doorTrip();});
 return {
  open(s){if(state===s)return;this.close();state=s;location=null;goal=0;route=[];afterRoute=null;act=null;pendingDoor=false;yaw=0;setPan(false);
   setView(s.view==='2d'?'2d':'3d');enter.hidden=!house;
-  say('Dein Hamster ist eingezogen und erkundet sein neues Zuhause.','Haus beobachten');
+  say('Eingezogen!','Haus beobachten');
   phase='wait';change('wait',location,1400);frame=requestAnimationFrame(tick);
  },
  close(){cancelAnimationFrame(frame);state=null;location=null;phase='wait';to=null;real3d?.active(false);}

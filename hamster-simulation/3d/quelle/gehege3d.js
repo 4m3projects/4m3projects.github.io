@@ -91,7 +91,13 @@ export async function start(container, habitat) {
   }
   let selbstGedreht = false;
   controls.addEventListener('start', () => { selbstGedreht = true; drehung = null; });
-  renderer.domElement.addEventListener('keydown', e => { if(e.key.startsWith('Arrow')) selbstGedreht=true; });
+  renderer.domElement.addEventListener('keydown', e => {
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    const keys = { '+':'zoom-in', '=':'zoom-in', '-':'zoom-out', '−':'zoom-out', '[':'turn-left', ']':'turn-right' };
+    const cmd=keys[e.key];
+    if(cmd){e.preventDefault();step(cmd);}
+    else if(e.key.startsWith('Arrow')) selbstGedreht=true;
+  });
   const beobachter = new ResizeObserver(() => { groesse(); if (welt) einpassen(!selbstGedreht); });
   beobachter.observe(container);
   groesse();
@@ -374,6 +380,29 @@ export async function start(container, habitat) {
       z.add(begrenzt);camera.position.add(begrenzt);camera.lookAt(z);
     }
   }
+  function step(cmd) {
+    if (!welt) return;
+    selbstGedreht = true;
+    drehung = null;
+    const offset = camera.position.clone().sub(controls.target);
+    if (cmd === 'turn-left' || cmd === 'turn-right') {
+      offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), (cmd === 'turn-left' ? -1 : 1) * Math.PI / 12);
+      camera.position.copy(controls.target).add(offset);
+    } else if (cmd.startsWith('zoom-')) {
+      const dist = offset.length() * (cmd === 'zoom-in' ? .84 : 1/.84);
+      camera.position.copy(controls.target).add(offset.setLength(THREE.MathUtils.clamp(dist, controls.minDistance, controls.maxDistance)));
+    } else {
+      const horizontal = cmd === 'left' || cmd === 'right';
+      const direction = (horizontal ? cmd === 'left' : cmd === 'down') ? -1 : 1;
+      camera.updateMatrixWorld();
+      const shift = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, horizontal ? 0 : 1)
+        .multiplyScalar(offset.length() * .047 * direction);
+      camera.position.add(shift);
+      controls.target.add(shift);
+    }
+    begrenzeBlick();
+    controls.update();
+  }
   function schleife(t) {
     frame = requestAnimationFrame(schleife);
     const dt = letzte ? Math.min(.1, (t - letzte) / 1000) : 0; letzte = t;
@@ -433,7 +462,7 @@ export async function start(container, habitat) {
       figur = h; scene.add(h.halter);
     },
     turn(richtung = 1) { drehung = { start: performance.now(), winkel: richtung * Math.PI / 4, bisher: 0 }; },
-    panMode,
+    panMode, step,
     reset() { selbstGedreht = false; drehung=null; if (welt) einpassen(true); },
     stop() {
       aktiv(false); beobachter.disconnect(); controls.stopListenToKeyEvents(); controls.dispose();
