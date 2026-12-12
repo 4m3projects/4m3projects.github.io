@@ -137,12 +137,60 @@ function number(label,key,lo,hi){
  const w=el('label',label,'field'),input=el('input');Object.assign(input,{type:'number',id:key,step:'1',min:lo,max:hi,value:s[key],inputMode:'numeric'});input.dataset.setting=key;
  input.onchange=()=>{const value=Number.isFinite(input.valueAsNumber)?clamp(Math.round(input.valueAsNumber),lo,hi):s[key];if(value!==s[key])s.bedding=false;s[key]=value;input.value=s[key];syncSetting(key,input);persist();updatePlan();updateChecks();updateButton();};w.append(input);return w;
 }
+const studio=$('#studio'), preview=$('.preview'), planningSide=$('.side'), originalWorkspace=$('.workspace');
+const drawer=$('#studio-drawer'), narrowStudio=matchMedia('(max-width: 720px)');
+let drawerMode='', drawerFocus=null, cabinetDrag=null, cabinetClickBlocked=false;
+function studioActive(){return !studio.hidden;}
+function openDrawer(mode,focus=true){
+ if(!studioActive())return;
+ drawerMode=mode||'';
+ for(const [key,button] of [['cabinet',$('#studio-cabinet')],['tasks',$('#studio-checks')]])button.setAttribute('aria-expanded',String(mode===key));
+ drawer.hidden=!mode;$('#studio-stock').hidden=mode!=='cabinet';$('#studio-work').hidden=mode!=='tasks';
+ $('#studio-scrim').hidden=!(mode&&narrowStudio.matches);
+ preview.inert=Boolean(mode&&narrowStudio.matches);
+ studio.dataset.drawer=mode||'';
+ if(mode){
+  $('#studio-drawer-title').textContent=mode==='cabinet'?'Hamsterschrank':s.stage===3?'Einstreu und Prüfliste':'Prüfliste';
+  if(mode==='cabinet')renderStudioStock();
+  if(focus){drawerFocus=document.activeElement;$('#studio-drawer-close').focus({preventScroll:true});}
+ }
+}
+function closeDrawer(focus=true){
+ const before=drawerMode,origin=drawerFocus;
+ openDrawer('',false);drawerFocus=null;
+ if(focus)(origin?.isConnected&&!drawer.contains(origin)?origin:$(before==='cabinet'?'#studio-cabinet':'#studio-checks'))?.focus({preventScroll:true});
+}
+narrowStudio.addEventListener('change',()=>{openDrawer(drawerMode,false);});
+function showStudio(on){
+ if(on===studioActive())return;
+ studio.hidden=!on;document.body.classList.toggle('studio-mode',on);
+ if(on){
+  $('#studio-plan').append(preview);$('#studio-work').append(planningSide);
+ }else{
+  originalWorkspace.append(preview,planningSide);preview.inert=false;
+  drawerMode='';drawerFocus=null;drawer.hidden=true;studio.dataset.drawer='';
+  $('#studio-scrim').hidden=true;
+  $('#studio-cabinet').setAttribute('aria-expanded','false');$('#studio-checks').setAttribute('aria-expanded','false');
+ }
+}
+function renderStudioStock(){
+ if(!studioActive()||drawerMode!=='cabinet')return;
+ const prev=$('#studio-stock'),sc=drawer.scrollTop;
+ prev.replaceChildren(cabinetContents(true));drawer.scrollTop=sc;
+}
+function returnToCabinet(item,show=true){
+ if(!H.remove(s,item))return;
+ if(aim===item){aim=null;aimPos=null;}
+ status=H.furniture[item].name+' ist wieder im Hamsterschrank.';
+ refresh();
+ if(show&&studioActive())openDrawer('cabinet');
+}
 function camera(){
  const board=$('#board'),scene=$('#scene');board.style.setProperty('--yaw',angle+'deg');
  const pad=getComputedStyle(scene), usableW=scene.clientWidth-parseFloat(pad.paddingLeft)-parseFloat(pad.paddingRight)-8;
  const usableH=scene.clientHeight-parseFloat(pad.paddingTop)-parseFloat(pad.paddingBottom)-12;
  if(usableW>1&&usableH>1){
-  const w=Math.min(usableW,530,Math.min(usableH,300)*s.length/s.width);
+  const w=studioActive()?Math.min(usableW-4,(usableH+1)*s.length/s.width):Math.min(usableW,530,Math.min(usableH,300)*s.length/s.width);
   board.style.width=w+'px';board.style.height=w*s.width/s.length+'px';
  }
  const x=clamp(panX,-scene.clientWidth*.44,scene.clientWidth*.44),y=clamp(panY,-scene.clientHeight*.42,scene.clientHeight*.42);
@@ -153,7 +201,7 @@ function camera(){
  if(s.view==='3d'){
   const rad=Math.abs(angle)*Math.PI/180,w=board.offsetWidth,h=board.offsetHeight;
   const rotatedW=Math.cos(rad)*w+Math.sin(rad)*h,rotatedH=Math.sin(rad)*w+Math.cos(rad)*h;
-  const zoom=Math.min(.83,(scene.clientWidth-32)/(rotatedW*1.10||1),(scene.clientHeight-21)/(rotatedH*.83*1.10||1));
+  const zoom=Math.min(studioActive()?.96:.83,(scene.clientWidth-32)/(rotatedW*1.10||1),(scene.clientHeight-21)/(rotatedH*.83*1.10||1));
   board.style.setProperty('--zoom',Math.max(.26,zoom)*magnify);
  }
 }
@@ -241,9 +289,10 @@ function updatePlan(){
  }
  if(s.moved){const pet=icon('hamster',H.species[s.species].color);pet.id='resident';board.append(pet);}
  $('#measure').textContent=`${s.length} × ${s.width} × ${s.height} cm · ${format(s.length*s.width/10000)} m²`;
- const fill=$('#plan-sand-progress');fill.replaceChildren();if(s.stage>=2)fill.append(sandMeter('placed','Aufgestellt'));
+ const fill=$('#plan-sand-progress');fill.replaceChildren();if(s.stage>=2)fill.append(sandMeter('placed','Aufgestellt',studioActive()));
  if(s.bedding)$('#measure').textContent+=' · Buddeleinstreu getrennt';
 
+ $('#place-tip').dataset.active=String(Boolean(status||aim));
  $('#place-tip').textContent=status||(aim?`${H.furniture[aim].name}: Tippe auf die gewünschte Stelle. Mit Esc brichst du ab.`:'')||(s.bedding?s.depth+' cm Einstreu im Buddelbereich':s.stage===2?(board.hidden?'Zum Platzieren: 2D oder 3D wählen.':'Teil aus dem Schrank wählen oder vorhandene Einrichtung ziehen.'):'Innenmaße in Zentimetern');
  elevation();
 }
@@ -271,10 +320,10 @@ function guide(){
  ][s.stage];
 }
 const cm=n=>n.toLocaleString('de-DE')+' cm²';
-function sandMeter(where,label){
+function sandMeter(where,label,compact=false){
  const p=H.sandProgress(s,where),row=el('div',undefined,'sand-meter');
- const line=el('strong',label+': '+cm(p.area)+' von '+cm(p.target));row.append(line);
- const status=el('span',p.missing?'Es fehlen '+p.missingPercent+' % ('+cm(p.missing)+').':where==='placed'?'Spielziel erreicht.':'Genug Sandfläche zum Aufstellen.');
+ const line=el('strong',compact?'Sand: '+p.area.toLocaleString('de-DE')+' / '+cm(p.target):label+': '+cm(p.area)+' von '+cm(p.target));row.append(line);
+ const status=el('span',p.missing?(compact?'Es fehlen '+p.missingPercent+' %':'Es fehlen '+p.missingPercent+' % ('+cm(p.missing)+').'):where==='placed'?(compact?'Spielziel erreicht':'Spielziel erreicht.'):'Genug Sandfläche zum Aufstellen.');
  const gauge=el('progress');gauge.max=p.target;gauge.value=Math.min(p.target,p.area);gauge.setAttribute('aria-label',label+': Fläche für das Spielziel');
  row.append(gauge,status);if(where==='placed'&&H.inaccessibleBaths(s).length)row.append(el('span','Zugang am Halbdeckelbad freilassen. Versperrte Schalen zählen nicht.'));return row;
 }
@@ -303,7 +352,8 @@ function startPlace(item){
  if(s.stage!==2)go(2);
  chosen=item;aim=item;aimPos=null;panning=false;status='';
  if(Object.hasOwn(sideNames,s.view))setView('2d');else updatePlan();
- $('.preview').scrollIntoView({block:'start'});$('.free-floor')?.focus({preventScroll:true});
+ if(studioActive())closeDrawer(false);else $('.preview').scrollIntoView({block:'start'});
+ $('.free-floor')?.focus({preventScroll:true});
 }
 function positionPiece(el,r){
  if(!r)return;
@@ -357,6 +407,7 @@ plan.addEventListener('pointermove',e=>{
 plan.addEventListener('pointerup',e=>{
  const d=pieceDrag;if(d?.id!==e.pointerId)return;pieceDrag=null;d.ghost?.remove();
  if(d.tap&&!d.dragged)return;
+ if(d.dragged&&d.tap&&drawerMode==='cabinet'&&drawer.contains(document.elementFromPoint(e.clientX,e.clientY))){returnToCabinet(d.item,false);return;}
  placementClick={x:e.clientX,y:e.clientY,t:performance.now()};
  const point=boardPoint(d.floor,e.clientX,e.clientY);
  if(point)finishPlacement(d.item,{x:point.x+d.dx,y:point.y+d.dy},e.pointerType!=='touch');
@@ -392,7 +443,10 @@ function openEquipment(item){
  else if(!['wheel','sand','sand2','sand3'].includes(item))actions.append(button('Im Zubehörladen suchen',()=>switchDialog(()=>openShop(categoryFor(item)))));
  if(idx>=0&&H.heavy.includes(item))actions.append(button(s.supports.includes(item)?'Stützen stehen':'Auf Stützen stellen',()=>{H.support(s,item);refresh();$('#dialog').close();}),button('Stütze selber bauen',()=>switchDialog(()=>openWorkshop(item))));
  if(item==='water'&&have&&H.placed(s,'house'))actions.append(button('Napf aufs Haus stellen',()=>{H.onRoof(s);refresh();$('#dialog').close();}));
- if(idx>=0||item==='water'&&s.waterOnHouse)actions.append(button('Entfernen',()=>{H.remove(s,item);refresh();$('#dialog').close();}));
+ if(idx>=0||item==='water'&&s.waterOnHouse){
+  if(studioActive())actions.append(button('Zurück in den Hamsterschrank',()=>switchDialog(()=>returnToCabinet(item))));
+  else actions.append(button('Zurück in den Hamsterschrank',()=>{returnToCabinet(item,false);$('#dialog').close();}));
+ }
  if(['sand','sand2','sand3'].includes(item))body.append(sandGuide());
  else body.append(note);
  body.append(equipmentFields(item),actions);
@@ -428,28 +482,65 @@ function productDetail(p){
  if(p.key==='bedding')return 'Unparfümiert. Damit kann dein Hamster stabile Gänge in der tiefen Einstreu anlegen.';
  return H.supplies[p.key]?.tip||itemHint(p.key);
 }
-function openCabinet(){
+function cabinetContents(inStudio=false){
  const body=el('div',undefined,'cabinet-grid');
- body.append(el('p','Hier liegt, was du bestellt hast. Nimm Zubehör aus dem Schrank und platziere es im Gehege.'));
- const stock=[...s.owned,...(s.purchasedBedding?['bedding']:[])];
+ body.append(el('p',inStudio?'Tippe auf „Ins Gehege stellen“ und dann auf den Boden. Bereits eingerichtete Dinge kannst du zurückräumen.':'Hier liegt, was du bestellt hast. Nimm Zubehör aus dem Schrank und platziere es im Gehege.'));
+ const stock=[...s.owned,...(s.purchasedBedding?['bedding']:[])].sort((a,b)=>Number(isPlaced(a))-Number(isPlaced(b)));
  if(!stock.length)body.append(el('p','Im Schrank ist noch nichts. Schau zuerst im Hamsterladen vorbei.'));
  for(const key of stock){
   const f=H.furniture[key],name=f?.name||H.supplies[key]?.name||'Grabfähige Einstreu';
-  const card=el('article',undefined,'cabinet-card');
-  if(f)card.append(icon(f.icon));
+  const card=el('article',undefined,'cabinet-card');card.dataset.cabinetItem=key;
+  const placed=isPlaced(key);
+  if(f)card.append(icon(H.coveredSand(s,key)?'sand-covered':f.icon));
   card.append(el('strong',name));
-  const note=f?(isPlaced(key)?'Schon im Gehege':'Im Schrank'):H.supplies[key]?.tip||(s.bedding?'Schon verteilt':'Bereit zum Einstreuen');
+  const note=f?(placed?'Im Gehege':'Im Schrank'):H.supplies[key]?.tip||(s.bedding?'Schon verteilt':'Bereit zum Einstreuen');
   card.append(el('small',note));
   if(f){
-   const place=button(isPlaced(key)?'Versetzen':'Ins Gehege stellen',()=>switchDialog(()=>startPlace(key)));
-   place.disabled=!s.purchasedHousing;
-   card.append(place,button('Details',()=>switchDialog(()=>openEquipment(key))));
-  } else if(key==='bedding'&&s.stage===3)card.append(button('Zur Einstreu',()=>switchDialog(()=>go(3))));
+   const action=button(placed?'Versetzen':'Ins Gehege stellen',()=>{
+    if(cabinetClickBlocked)return;
+    if(inStudio)startPlace(key);else switchDialog(()=>startPlace(key));
+   });
+   action.disabled=!s.purchasedHousing;
+   if(inStudio&&s.stage===2)action.dataset.cabinetDrag=key;
+   const details=button('Details',()=>inStudio?openEquipment(key):switchDialog(()=>openEquipment(key)));
+   card.append(action,details);
+   if(inStudio&&placed)card.append(button('Zurück in den Schrank',()=>{if(s.stage===3)go(2);returnToCabinet(key,false);drawer.querySelector('[data-cabinet-item="'+key+'"] button')?.focus();}));
+  }else if(key==='bedding'&&s.stage===3)card.append(button('Zur Einstreu',()=>inStudio?openDrawer('tasks'):switchDialog(()=>go(3))));
   body.append(card);
  }
- body.append(button('Zum Laden',()=>switchDialog(()=>openShop('fittings'))));
- openDialog('Hamsterschrank',body);
+ body.append(button('Zum Laden',()=>inStudio?openShop('fittings'):switchDialog(()=>openShop('fittings'))));
+ if(inStudio)body.append(button('Hilfe zum Einrichten',()=>$('#help').click()));
+ return body;
 }
+function openCabinet(){
+ if(studioActive())openDrawer('cabinet');
+ else openDialog('Hamsterschrank',cabinetContents());
+}
+const cabinet=$('#studio-stock');
+cabinet.addEventListener('pointerdown',e=>{
+ const handle=e.target.closest('[data-cabinet-drag]');
+ cabinetClickBlocked=false;
+ if(!handle||e.pointerType!=='mouse'||e.button!==0||narrowStudio.matches||Object.hasOwn(sideNames,s.view))return;
+ cabinetDrag={id:e.pointerId,item:handle.dataset.cabinetDrag,x:e.clientX,y:e.clientY};
+ handle.setPointerCapture(e.pointerId);
+});
+function moveCabinetGhost(e){
+ const d=cabinetDrag;if(d?.id!==e.pointerId)return;
+ if(!d.ghost){
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+  d.ghost=el('span',H.furniture[d.item].name,'studio-drag-label');d.ghost.setAttribute('aria-hidden','true');studio.append(d.ghost);
+ }
+ d.ghost.style.transform=`translate(${e.clientX+10}px,${e.clientY+12}px)`;
+}
+cabinet.addEventListener('pointermove',moveCabinetGhost);
+cabinet.addEventListener('pointerup',e=>{
+ const d=cabinetDrag;if(d?.id!==e.pointerId)return;cabinetDrag=null;
+ if(!d.ghost)return;
+ d.ghost.remove();cabinetClickBlocked=true;setTimeout(()=>{cabinetClickBlocked=false;},0);
+ const floor=$('.free-floor');
+ if(floor?.contains(document.elementFromPoint(e.clientX,e.clientY))&&!panning)finishPlacement(d.item,boardPoint(floor,e.clientX,e.clientY),false);
+});
+for(const type of ['pointercancel','lostpointercapture'])cabinet.addEventListener(type,()=>{cabinetDrag?.ghost?.remove();cabinetDrag=null;});
 function openShop(tab){
  let mode=tab,sandSlot='sand';
  const body=el('div',undefined,'shop'),nav=el('div',undefined,'shop-nav'),feedback=el('p','Alles hier bleibt im Spiel. Du brauchst weder Geld noch Punkte.','shop-feedback'),items=el('div',undefined,'shop-stock'),footer=el('div',undefined,'shop-footer');
@@ -539,11 +630,12 @@ function openShop(tab){
 function refreshShopLabels(){
  const e=$('#stock-count');if(e)e.textContent=availableStock()+' im Schrank';
  const label=`Warenkorb (${s.cart.length})`;for(const c of [$('#cart-shortcut'),$('#setup-cart')])if(c)c.textContent=label;
+ $('#studio-cart').setAttribute('aria-label',label);$('#studio-cart span').textContent=s.cart.length;
 }
 function isPlaced(item){return H.placed(s,item)||item==='water'&&s.waterOnHouse;}
 function availableStock(){return s.owned.filter(item=>!isPlaced(item)).length;
 }
-function refresh(){persist();updatePlan();updateChecks();updateButton();refreshShopLabels();}
+function refresh(){persist();updatePlan();updateChecks();updateButton();refreshShopLabels();renderStudioStock();}
 function switchDialog(fn){
  $('#dialog').addEventListener('close',fn,{once:true});$('#dialog').close();
 }
@@ -573,9 +665,13 @@ function openWorkshop(item){
 function render(focus=false){
  const work=$('#form'),a=H.species[s.species];work.replaceChildren();document.body.dataset.stage=s.stage;
  const habitat=s.stage===4&&s.moved;
+ const build=s.purchasedHousing&&(s.stage===2||s.stage===3)&&!habitat;
+ showStudio(build);
+ $('#studio-title').textContent=s.stage===3?'Einstreu verteilen':'Gehege einrichten';
+ $('#studio-checks').textContent=s.stage===3?'Einstreu':'Prüfliste';
  $('#setup-nav').hidden=s.stage<1||habitat;
  document.body.classList.toggle('habitat-mode',habitat);
- $('#habitat').hidden=!habitat;$('#main').hidden=habitat;$('.topbar').hidden=habitat;
+ $('#habitat').hidden=!habitat;$('#main').hidden=habitat||build;$('.topbar').hidden=habitat||build;
  if(habitat){
   $('#habitat-title').textContent='Dein Gehege';
   HamsterHabitat.open(s);updateButton();
@@ -612,6 +708,9 @@ function render(focus=false){
  }else{
   const result=el('div',undefined,'result');result.append(el('p',a.name+' ist eingezogen.'),el('p','Kapitel 1 ist abgeschlossen. Füttern, Wasser wechseln und die tägliche Pflege folgen in einer späteren Version.'),button('Neu anfangen',confirmReset));work.append(result);
  }
+ if(build){
+  const goBack=button(s.stage===3?'Zurück zum Einrichten':'Zur Einkaufsübersicht',()=>go(s.stage===3?2:1));goBack.className='studio-back-step';work.append(goBack,button('Hilfe zum Einrichten',()=>$('#help').click()));
+ }
  if(s.stage>=1&&s.stage<4){
   const shopbar=el('div',undefined,'order-bar'),cart=button(`Warenkorb (${s.cart.length})`,()=>openShop('cart'));cart.id='cart-shortcut';
   shopbar.append(cart);work.append(shopbar,listCard(openShop,s.stage===1));
@@ -619,7 +718,12 @@ function render(focus=false){
  if(s.stage<4){
   const c=button(['Zum Einkauf',s.purchasedHousing?'Zur Einrichtung':'Zum Laden','Weiter zur Einstreu','Hamster einziehen lassen'][s.stage],next);c.className='view-plan';work.append(c);
  }
- guide();updatePlan();updateChecks();updateButton();refreshShopLabels();
+ guide();updatePlan();updateChecks();updateButton();refreshShopLabels();renderStudioStock();
+ if(build&&s.stage===3&&!drawerMode&&!focus)openDrawer('tasks',false);
+ if(build&&focus){
+  if(s.stage===3)openDrawer('tasks');else {closeDrawer(false);$('#studio-title').focus({preventScroll:true});}
+  return;
+ }
  if(focus){const title=$('#work-title');title.focus({preventScroll:true});if(s.stage>0&&innerWidth<730)title.scrollIntoView({block:'nearest'});}
 }
 function go(n){s.stage=n;aim=null;aimPos=null;panning=false;status='';persist();render(true);}
@@ -630,6 +734,7 @@ function next(){
  const pending=H.checks(s).filter(c=>c.step<=s.stage&&!c.ok);
  if(pending.length){
   const first=pending[0];if(first.step<s.stage)go(first.step);
+  if(studioActive())openDrawer('tasks',false);
   status='Noch offen: '+first.title+'.';updatePlan();$('#checks').setAttribute('tabindex','-1');$('#checks').focus({preventScroll:true});$('#checks').scrollIntoView({block:'nearest'});return;
  }
  if(s.stage<3)go(s.stage+1);
@@ -695,10 +800,19 @@ if(typeof ResizeObserver==='function')new ResizeObserver(camera).observe($('#sce
 $('#scene').addEventListener('pointerdown',e=>{if(!panning)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY};e.currentTarget.setPointerCapture(e.pointerId);});
 $('#scene').addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;panX=drag.panX+e.clientX-drag.x;panY=drag.panY+e.clientY-drag.y;camera();});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('#scene').addEventListener(event,()=>drag=null);
-$('#setup-home').onclick=()=>$('.preview').scrollIntoView({block:'start'});
+$('#setup-home').onclick=()=>{if(s.purchasedHousing)go(2);};
 $('#setup-cabinet').onclick=openCabinet;
 $('#setup-shop').onclick=()=>openShop(s.purchasedHousing?'fittings':'cages');
 $('#setup-cart').onclick=()=>openShop('cart');
+$('#studio-cabinet').onclick=()=>drawerMode==='cabinet'?closeDrawer():openDrawer('cabinet');
+$('#studio-checks').onclick=()=>drawerMode==='tasks'?closeDrawer():openDrawer('tasks');
+$('#studio-drawer-close').onclick=()=>closeDrawer();
+$('#studio-scrim').onclick=()=>closeDrawer();
+$('#studio-shop').onclick=()=>openShop('fittings');
+$('#studio-cart').onclick=()=>openShop('cart');
+$('#studio-help').onclick=()=>$('#help').click();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&studioActive()&&drawerMode&&!$('#dialog').open&&!$('#andy-dialog').open){e.preventDefault();closeDrawer();}});
+
 all('[data-step]').forEach(b=>b.onclick=()=>go(Number(b.dataset.step)));
 (async()=>{
  try{const row=await S.read(project,game,id);if(row){const data=H.safe(row.data);if(data)s=data;else {saveBlocked=true;id=S.randomId();}}else if(id!=='aktuelles-gehege'){id='aktuelles-gehege';const fallback=await S.read(project,game,id);if(fallback)s=H.safe(fallback.data)||s;}}catch{saveBlocked=true;}
