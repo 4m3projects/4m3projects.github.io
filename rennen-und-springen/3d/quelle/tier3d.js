@@ -11,10 +11,10 @@ const R = window.TierRace, TAU = Math.PI * 2;
 const here = new URL('./', import.meta.url).href;
 const FILES = { fox: 'fuchs', hare: 'hase', dog: 'hund', cat: 'katze', wildcat: 'wildkatze', deer: 'reh', boar: 'wildschwein', squirrel: 'eichhoernchen', eagle: 'adler' };
 // Größe im Spiel: Die Tiere sind gleich schnell, sollen aber gut zu sehen sein.
-const SIZE = { fox: 1.32, hare: 1.5, dog: 1.25, cat: 1.5, wildcat: 1.38, deer: 1.12, boar: 1.25, squirrel: 1.15, eagle: 2.3 };
+const SIZE = { fox: 1.32, hare: 1.5, dog: 1.25, cat: 1.5, wildcat: 1.38, deer: 1.12, boar: 1.25, squirrel: .98, eagle: 2.3 };
 const EAGLE_LIFT = 1.55;
 // Schrittlänge der Laufanimation in Spieleinheiten von g.stride.
-const GAIT = { fox: 1.25, hare: 1.6, dog: 1.35, cat: 1.4, wildcat: 1.35, deer: 1.55, boar: 1.15 };
+const GAIT = { fox: 2.85, hare: 3.34, dog: 3.65, cat: 2.98, wildcat: 3.22, deer: 4.45, boar: 3.48 };
 const clamp = R.clamp, smooth = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -154,6 +154,7 @@ export async function create(canvas) {
     gates.push({ at, g, label });
   }
   function water(h) {
+    poolsOfWater.push(h);
     const step = .5;
     courseGroup.add(ribbon(h.at - .1, h.end + .1, step, s => { const [l, r] = R.edges(h, s); return [l - .35, r + .35, .012]; }, mats.bank, .25));
     courseGroup.add(ribbon(h.at, h.end, step, s => { const [l, r] = R.edges(h, s); return [l, r, .03]; }, mats.water, .22, 4));
@@ -227,11 +228,35 @@ export async function create(canvas) {
     }
   }
 
+  // Holz unter einer ebenen, begehbaren Bohlenfläche. Form und Tier
+  // beziehen sich auf dieselbe Deckhöhe und dieselben Außenkanten.
+  function makeDeck(d, ferry) {
+    const group = new THREE.Group(), w = 2*d.halfWidth, depth = 2*d.halfDepth;
+    const wood = prop(ferry ? 'Faehre' : 'Floss');
+    const bounds = wood.geometry.boundingBox, size = bounds.getSize(new THREE.Vector3());
+    // Geländer der Fähre längs an den Seiten statt quer über dem Absprung.
+    if (ferry) {
+      wood.rotation.y = Math.PI / 2;
+      wood.scale.set(depth / size.x, 1, w / size.z);
+      wood.position.y = -.29;
+    } else {
+      wood.scale.set(w / size.x, .93, depth / size.z);
+      wood.position.y = -.045 - bounds.max.y * wood.scale.y;
+      for (let i = 0; i < 8; i++) {
+        const board = box(w, .068, depth / 8 - .012, ['#ab7444','#b47e4c','#b98350'][i%3]);
+        board.position.set(0, -.034, (i - 3.5) * depth / 8);
+        group.add(board);
+      }
+    }
+    group.add(wood); courseGroup.add(group); decks.push(group);
+  }
+
   function build(g) {
     const key = g.course + ':' + g.laps + ':' + document.documentElement.lang;
     if (key === built) return; built = key; courseId = g.course || 'oval';
     const c = R.course(courseId), open = !!c.open; woodland = courseId === 'squirrels';
     for (const o of [...courseGroup.children]) { courseGroup.remove(o); o.traverse(x => { if (x.geometry && !Object.values(props).some(p => p.geometry === x.geometry)) x.geometry.dispose(); }); }
+    poolsOfWater.length = 0;
     decks = []; stars = []; gates = []; propChunks = []; spotMarks = [];
     scene.background = woodland ? skies.autumn : skies.wood; scene.fog.color.copy(woodland ? fogColor.autumn : fogColor.wood);
     ground.material.map = woodland ? autumnGrass : grassTex; ground.material.needsUpdate = true;
@@ -258,15 +283,16 @@ export async function create(canvas) {
     });
     scenery(courseId, from, to);
     // Floß und Fähre: eigene Teile, die draw() jedes Bild verschiebt.
-    if (c.feature === 'ferry') { const m = prop('Faehre', 3.0, .55, 2.05); courseGroup.add(m); decks.push(m); }
-    if (c.feature === 'rafts') for (let i = 0; i < 3; i++) { const m = prop('Floss', 1.4, 1.1, 2.69); courseGroup.add(m); decks.push(m); }
+    const feature = R.featureAt(courseId, 0);
+    if (c.feature === 'ferry') makeDeck(R.ferryPose(feature, 0), true);
+    if (c.feature === 'rafts') for (let i = 0; i < 3; i++) makeDeck(R.raftPose(feature, 0, i), false);
   }
 
   // ---- Tiere -----------------------------------------------------------
   const models = {}, pools = {}, wanted = new Set();
   function want(id) {
     if (models[id] || wanted.has(id)) return; wanted.add(id);
-    const version = id in GAIT ? '?v=2' : '';
+    const version = id !== 'eagle' ? '?v=3' : '';
     loadModel('tiere/' + FILES[id] + '.glb' + version).then(m => { models[id] = m; onLoad(); }).catch(() => wanted.delete(id));
   }
   let onLoad = () => { };
@@ -279,7 +305,9 @@ export async function create(canvas) {
     });
     const mixer = new THREE.AnimationMixer(root), actions = {};
     for (const clip of gltf.animations) { const a = mixer.clipAction(clip); a.play(); a.weight = 0; actions[clip.name] = a; }
-    return { id, ghost, holder, root, mixer, actions, weights: {}, used: false, shadow: null };
+    const actor = { id, ghost, holder, root, mixer, actions, weights: {}, used: false };
+    if (id in GAIT) cacheContacts(actor);
+    return actor;
   }
   function actor(id, ghost) {
     const key = id + (ghost ? ':g' : ''), list = pools[key] || (pools[key] = []);
@@ -299,21 +327,120 @@ export async function create(canvas) {
   }
   const fract = x => x - Math.floor(x);
   function animalPose(a, r, frame, dt, support) {
-    const v = clamp(r.speed / R.maxSpeed, 0, 1), cycle = fract(r.stride / (GAIT[a.id] || 1.3)), want = {};
+    const v = clamp(r.speed / R.maxSpeed, 0, 1);
+    const turns = r.stride / GAIT[a.id], want = {};
+    if (support.deck) {
+      const t = support.reverse ? support.climb : .36 + .64 * support.climb;
+      want.Klettern = { w: support.grab, t: Math.min(.999, t) };
+      if (support.grab < 1) {
+        if (support.reverse) want.Schwimmen = { w: 1 - support.grab, t: fract(r.recoveryTime * 1.32) };
+        else want.Springen = { w: 1 - support.grab, t: .999 };
+      }
+      pose(a, want, 1);
+      plantFeet(a, support);
+      return;
+    }
     if (r.jumpTime > 0) want.Springen = { w: 1, t: clamp(1 - r.jumpTime / R.jumpDuration, 0, .999) };
-    else if (support.swimming) want.Schwimmen = { w: 1, t: fract(frame * .9) };
-    else if (r.speed > .1 || support.climbing) { const run = smooth((v - .25) / .3); want.Rennen = { w: run, t: cycle }; want.Laufen = { w: 1 - run, t: fract(r.stride / (GAIT[a.id] || 1.3) * .5) }; }
-    else want.Idle = { w: 1, t: fract(frame / 2) };
+    else if (support.swimming) want.Schwimmen = { w: 1, t: fract(r.recoveryTime * 1.32) };
+    else if (r.speed > .1 || support.climbing) {
+      // Bei langsamem Tempo kleinere, häufigere Schritte pro Meter. Beide
+      // Gangarten folgen dem zurückgelegten Weg, auch bei einer Wiederholung.
+      const run = smooth((v - .24) / .32);
+      want.Rennen = { w: run, t: fract(turns) };
+      want.Laufen = { w: 1 - run, t: fract(turns * 1.65) };
+    } else want.Idle = { w: 1, t: fract(frame / 2) };
     if (r.hit === 'nut' && r.impact > 0) { delete want.Rennen; delete want.Laufen; delete want.Idle; want.Schuetteln = { w: 1, t: clamp(1 - r.impact / R.nutImpact, 0, .999) }; }
     pose(a, want, dt);
   }
+  // Die Spielposition bleibt unverändert. Die Pfoten greifen während
+  // des Hochziehens relativ zur bewegten Kante, nicht relativ zum Ufer.
+  function deckSupport(h, r, clock, rescue, board) {
+    const shore = rescue?.shore;
+    const decks = [0,1,2].map(i => R.raftPose(h, clock, i));
+    const deck = shore ? { s: h.at, halfDepth: 0, lane: r.lane, y: .06 }
+      : decks.reduce((a,b) => Math.abs(r.s-a.s) < Math.abs(r.s-b.s) ? a : b);
+    const climb = rescue ? rescue.climb : board;
+    const grab = rescue ? smooth((rescue.p - 1.48) / .30) : smooth(board / .26);
+    return { deck, climb, grab, reverse: !!rescue, turn: rescue?.turn || 0,
+      lift: rescue ? rescue.lift : deck.y, climbing: true, swimming: rescue?.swimming };
+  }
+
+  function cacheContacts(a) {
+    const mesh = a.root.getObjectByName(FILES[a.id] + '_Fell');
+    const indices = [], point = new THREE.Vector3();
+    let best = -Infinity, index = 0;
+    a.holder.updateMatrixWorld(true);
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld);
+      const score = point.y - 7 * (point.x ** 2 + (point.z + .16) ** 2);
+      if (score > best) { best = score; index = i; }
+      if (point.y < .12 * SIZE[a.id]) indices.push({ i, front: point.z > 0 });
+    }
+    a.feet = { mesh, indices, point };
+    a.seat = { mesh, index, point: new THREE.Vector3() };
+  }
+
+  function plantFeet(a, support) {
+    const { mesh, indices, point } = a.feet;
+    const { deck, climb, grab, reverse } = support;
+    const center = R.track(deck.s, deck.lane, courseId);
+    const sign = reverse ? -1 : 1, dx = -sign * Math.sin(center.a), dz = -sign * Math.cos(center.a);
+    let front = Infinity, hind = Infinity, ahead = -Infinity, rear = -Infinity;
+    a.holder.updateMatrixWorld(true);
+    for (const foot of indices) {
+      mesh.getVertexPosition(foot.i, point).applyMatrix4(mesh.matrixWorld);
+      const depth = (point.x-center.x)*dx + (point.z+center.z)*dz + deck.halfDepth;
+      if (foot.front) { front = Math.min(front, point.y); ahead = Math.max(ahead, depth); }
+      else { hind = Math.min(hind, point.y); rear = Math.max(rear, depth); }
+    }
+    // Erst greifen, dann den Rumpf nachholen und die Hinterfüße aufsetzen.
+    const pin = reverse ? smooth((grab - .7) / .3) * (1 - smooth((climb - .26) / .56))
+      : grab * (1 - smooth((climb - .11) / .36));
+    const shift = (.16 - ahead) * pin;
+    a.holder.position.x += dx * shift;
+    a.holder.position.z += dz * shift;
+    const pull = smooth((rear + shift + .52) / .5);
+    const height = deck.y + .006 - Math.min(front, front + (hind-front)*pull);
+    a.holder.position.y += smooth(grab / .76) * height + (reverse ? .075 : .035) * Math.sin(Math.PI * grab);
+  }
+
+  // Beim Wenden kann ein bewegtes Floß seitlich an den Schwimmer
+  // heranfahren. Nur die Darstellung im freien Wasser halten. Der Abstand
+  // folgt der tatsächlichen Pose (einschließlich Nase und Schwanz).
+  function clearWater(a, r, h, clock) {
+    if (h?.kind !== 'rafts' || !Number.isFinite(r.recoveryTime) || r.recoveryTime > 2.33) return;
+    const { mesh, point } = a.feet;
+    a.holder.updateMatrixWorld(true);
+    for (let i = 0; i < 3; i++) {
+      const d = R.raftPose(h, clock, i), gap = r.s - d.s;
+      if (Math.abs(gap) > d.halfDepth + 2.4 || Math.abs(d.lane-r.lane) > d.halfWidth + 3) continue;
+      const c = R.track(d.s, d.lane, courseId), ux = Math.cos(c.a), uz = -Math.sin(c.a);
+      const sign = gap > 0 ? 1 : -1;
+      let push = 0;
+      for (let j = 0; j < mesh.geometry.attributes.position.count; j++) {
+        mesh.getVertexPosition(j, point).applyMatrix4(mesh.matrixWorld);
+        if (point.y >= d.y) continue;
+        const x = point.x - c.x, z = point.z + c.z;
+        const side = Math.abs(x * ux + z * uz) - d.halfWidth;
+        const depth = d.halfDepth - sign * (x * uz - z * ux);
+        const margin = 1 - smooth(side / 1.26);
+        push = Math.max(push, (depth + .035) * margin);
+      }
+      a.holder.position.x += sign * uz * push;
+      a.holder.position.z -= sign * ux * push;
+      if (push) a.holder.updateMatrixWorld(true);
+    }
+  }
+
   function landing(h, g, clock) {
     const rescue = R.raftRescuePose(h, g), rise = R.crossingSurface(h, g.s);
     const board = h?.kind === 'rafts' && Number.isFinite(g.boardTime) ? clamp(g.boardTime / R.raftBoardTime, 0, 1) : null;
-    const float = rescue?.p < 2.33 ? null : R.platformAt(h, g.s, g.lane, clock);
+    const float = rescue ? null : R.platformAt(h, g.s, g.lane, clock);
     const slope = h?.kind === 'eagle' && g.s >= h.at && g.s <= h.gate && !g.jumpTime;
-    if (rescue) return { lift: rescue.lift, turn: rescue.turn || 0, swimming: rescue.swimming, climbing: rescue.climbing, pitch: rescue.climbing ? .42 * Math.sin(rescue.climb * Math.PI) : 0 };
-    if (board != null) { const ds = [0, 1, 2].map(i => R.raftPose(h, clock, i)), deck = ds.reduce((b, d) => Math.abs(g.s - d.s) < Math.abs(g.s - b.s) ? d : b); return { lift: deck.y + .12 * Math.sin(Math.PI * board), climbing: true, pitch: .13 * Math.sin(Math.PI * board), turn: 0 }; }
+    if (board != null || (rescue && (rescue.climbing || rescue.swimming && rescue.p >= 1.48)))
+      return deckSupport(h, g, clock, rescue, board);
+    if (rescue) return { lift: rescue.lift + (rescue.p >= 2.33 ? (rescue.shore ? .064 : .004) : 0), turn: rescue.turn, swimming: rescue.swimming };
+    if (float && !g.jumpTime) return { lift: float.y + .004, turn: 0 };
     if (float && h?.kind === 'ferry' && g.jumpTime > 0) return { lift: g.height + float.y, turn: 0, pitch: 0 };
     let pitch = 0;
     if (slope) pitch = Math.atan2(R.featureRise(h, Math.min(h.gate, g.s + .7)) - R.featureRise(h, Math.max(h.at, g.s - .7)), 1.4);
@@ -323,10 +450,16 @@ export async function create(canvas) {
     if (g.hit !== 'nut' || !(g.impact > 0) || g.ghost) return 0;
     const e = clamp(R.nutImpact - g.impact, 0, R.nutImpact); return 2.58 * smooth(e / .24) * smooth(g.impact / .28);
   }
-  function placeRunner(a, r, steer, support) {
+  function placeRunner(a, r, steer, support, dt) {
     const p = R.track(r.s, r.lane, courseId), aa = p.a - steer * .17 + (support.turn || 0) + nutTurn(r);
-    a.holder.position.set(p.x, support.lift, -p.z);
-    a.holder.rotation.set(-(support.pitch || 0), aa + Math.PI, 0, 'YXZ');
+    // Der Schwimmclip senkt das Skelett bereits bis zur Wasserlinie ab.
+    const blend = Number.isFinite(r.recoveryTime) ? smooth((r.recoveryTime - .38) / .17) *
+      (1 - smooth((r.recoveryTime - 1.78) / .2)) : 0;
+    const y = support.lift * (1 - blend) - .07 * blend;
+    a.holder.position.set(p.x, y, -p.z);
+    const lean = clamp(steer * .14 - p.curve * .09, -.2, .2) * clamp(r.speed / R.maxSpeed, 0, 1);
+    a.lean = support.deck || support.swimming ? 0 : THREE.MathUtils.damp(a.lean || 0, lean, 9, dt);
+    a.holder.rotation.set(-(support.pitch || 0), aa + Math.PI, a.lean, 'YXZ');
   }
 
   // Adler, Eichhörnchen und Nüsse.
@@ -359,9 +492,13 @@ export async function create(canvas) {
   }
   function frameCamera(g) {
     // Etwas mehr Abstand und Höhe zeigen Kopf und Pfoten auch beim Absprung.
-    const special = R.featureAt(courseId, g.s), cam = R.track(g.s - 5.3, g.lane * .9, courseId), ahead = R.track(g.s + 3, g.lane * .64, courseId);
+    const ride = !woodland || reduced.matches ? 0 : g.squirrelRide > 0
+      ? smooth((R.squirrelRide - g.squirrelRide) / .64) : smooth((g.squirrelOff || 0) / R.squirrelOff);
+    const side = .48 + .63 * ride;
+    const special = R.featureAt(courseId, g.s), cam = R.track(g.s - 5.3, g.lane * .9 + side, courseId);
+    const ahead = R.track(g.s + 3, g.lane * .64 - side * .56, courseId);
     // Bei niedrigen Querformaten Platz für die Touchsteuerung lassen.
-    let Y = 2.55, pitch = .15 + .05 * smooth((360 - H) / 140) * smooth(W / H - 1);
+    let Y = 2.55 + ride * .27, pitch = .15 + ride * .032 + .05 * smooth((360 - H) / 140) * smooth(W / H - 1);
     if (special?.kind === 'eagle') { Y += R.featureRise(special, g.s) * .88; if (g.s >= special.at - 6 && g.s <= special.end + 5) { const t = clamp((g.s - (special.at - 6)) / 6, 0, 1) * clamp((special.end + 5 - g.s) / 5, 0, 1); pitch += t * .047; Y += t * .38; } }
     const heading = Math.atan2(-(ahead.x - cam.x), ahead.z - cam.z);
     camera.position.set(cam.x, Y, -cam.z);
@@ -376,6 +513,121 @@ export async function create(canvas) {
     const tex = ground.material.map; tex.offset.set(ground.position.x / 4, -ground.position.z / 4);
   }
 
+  // Rückenpunkt in der Ruhepose einmal suchen. Danach nur diesen einen
+  // Fellpunkt mit den animierten Knochen in Weltkoordinaten umrechnen.
+  function backPoint(a) {
+    a.holder.updateMatrixWorld(true);
+    const { mesh, index, point } = a.seat;
+    return mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
+  }
+  function rider(e, o, frame, dt) {
+    const r = o.r, a = o.actor;
+    const departing = r.squirrelOff > 0;
+    const entry = departing ? 1 : clamp((R.squirrelRide - r.squirrelRide) / .44, 0, 1);
+    const exit = departing ? clamp(1 - r.squirrelOff / R.squirrelOff, 0, 1) : 0;
+    const shot = r.nutTime > 0 ? clamp((R.nutAir - r.nutTime) / .29, 0, 1) : 0;
+    const toss = Math.sin(Math.PI * shot);
+    const seated = smooth(entry) * (1 - smooth(exit));
+    const jump = entry < 1 ? entry : exit;
+    const sit = { Sitzen: { w: 1, t: fract(frame / 2) } };
+    if (shot > 0 && shot < 1) pose(e, { Werfen: { w: 1, t: shot } }, dt);
+    else if (jump > 0 && jump < 1) {
+      const weight = Math.sin(Math.PI * jump);
+      pose(e, { Sitzen: { ...sit.Sitzen, w: 1 - weight }, Springen: { w: weight, t: jump } }, dt);
+    } else pose(e, sit, dt);
+    // Im Profil sind Gesicht, Pfoten und der gebogene Schweif getrennt zu sehen.
+    const facing = 1.96 + .16 * Math.sin(frame * 2.4) - 1.12 * toss;
+    e.holder.rotation.set(0, a.holder.rotation.y + facing + .45 * (1 - seated), 0);
+    const seat = backPoint(a);
+    e.holder.position.set(0, 0, 0);
+    e.holder.updateMatrixWorld(true);
+    const feet = e.feet || (e.feet = [e.root.getObjectByName('footL'), e.root.getObjectByName('footR')]);
+    const pivot = new THREE.Vector3().setFromMatrixPosition(feet[0].matrixWorld)
+      .lerp(new THREE.Vector3().setFromMatrixPosition(feet[1].matrixWorld), .5);
+    e.holder.position.copy(seat);
+    if (entry < 1) {
+      const spot = spotMarks.findLast(m => m.sp.s <= r.s + .05)?.sp;
+      if (spot) e.holder.position.lerp(P(spot.s, spot.lane), 1 - smooth(entry));
+    } else if (departing) {
+      e.holder.position.lerp(P(r.s - 1.6 - r.speed * .28, r.lane + 1.28), smooth(exit));
+    }
+    e.holder.position.y += .68 * Math.sin(Math.PI * jump) - .025 * seated;
+    e.holder.position.x -= pivot.x; e.holder.position.z -= pivot.z;
+    o.rider = e;
+  }
+
+  // Ein einziges Instanzfeld für Tropfen, Schaum und flache Wellenbögen.
+  // Nur die Rennuhr steuert die Flugbahn. Pause und Neuzeichnen erzeugen
+  // keine weiteren Spritzer, Geister hinterlassen keine Spur.
+  const poolsOfWater = [];
+  const spray = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: .88, depthWrite: false }), 512);
+  spray.frustumCulled = false; spray.renderOrder = 3; spray.count = 0; scene.add(spray);
+  const bead = new THREE.Object3D(), foam = new THREE.Color('#f5ffff'), blue = new THREE.Color('#81deff');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function drop(x, y, z, width, height, depth, angle, color, tilt = 0) {
+    if (spray.count >= spray.instanceMatrix.count) return;
+    bead.position.set(x, y, z); bead.scale.set(width, height, depth);
+    bead.rotation.set(0, angle, tilt, 'YXZ'); bead.updateMatrix();
+    spray.setMatrixAt(spray.count, bead.matrix);
+    spray.setColorAt(spray.count++, color);
+  }
+  function wetAt(h, s, lane) {
+    return s >= h.at && s <= h.end && (h.kind === 'rafts' || R.blocks(h, s, lane));
+  }
+  function waterTrail(a, r, h, clock) {
+    const river = h?.kind === 'rafts' && Number.isFinite(r.recoveryTime);
+    const wet = river ? (r.recoveryTime >= .08 && r.recoveryTime < 1.94 ? h : null)
+      : r.height < .04 && (!r.jumpTime || r.jumpTime < .16) && poolsOfWater.find(b => wetAt(b, r.s, r.lane));
+    if (a.lastCourse !== built || clock < a.lastTime || clock - a.lastTime > .6 || Math.abs(r.s - a.lastS) > 10) {
+      a.contact = null; a.waves = [];
+    }
+    a.lastCourse = built; a.lastTime = clock; a.lastS = r.s;
+    if (wet && (!a.contact || clock >= a.nextWave && (r.speed > .2 || river))) {
+      const big = !a.contact;
+      const side = Math.floor(clock * 5.55) % 2 ? 1 : -1;
+      const lane = r.lane + (big ? 0 : .18 * side);
+      const at = R.track(r.s, lane, courseId);
+      a.waves.push({ at, lane, s: r.s, h: wet, start: clock, big });
+      a.nextWave = clock + (big ? .24 : .18);
+    }
+    a.contact = wet;
+    while (a.waves.length && clock - a.waves[0].start > .88) a.waves.shift();
+    for (const w of a.waves) {
+      const t = clock - w.start, u = t / (w.big ? .88 : .49);
+      if (u >= 1) continue;
+      const power = w.big ? 1 : .44, radius = .14 + power * (1.55*u - .47*u*u);
+      const count = w.big ? 26 : 12;
+      for (let i = 0; i < count; i++) {
+        const angle = TAU * i / count, dx = Math.cos(angle), dz = Math.sin(angle);
+        const ds = -Math.sin(w.at.a) * dx - Math.cos(w.at.a) * dz;
+        const dl = Math.cos(w.at.a) * dx - Math.sin(w.at.a) * dz;
+        if (wetAt(w.h, w.s + ds*radius, w.lane + dl*radius)) {
+          drop(w.at.x + dx*radius, .052, -w.at.z + dz*radius, .015 + .038*(1-u), .012,
+            radius * 4.2 / count * (1-u*u), -angle, i % 4 ? foam : blue);
+        }
+        if (reduced.matches || !w.big && i % 2) continue;
+        // Unterschiedliche Abwurfwinkel, Schwerkraft und Wiedereintritt.
+        const seed = (i * .618034 + .12) % 1;
+        // Kurze Fontänen am Rand des Einschlags fallen in sich zusammen.
+        if (w.big && t < .32) {
+          const crest = Math.sin(t * Math.PI / .32);
+          const height = crest * (.06 + .18 * seed), rim = radius + .15;
+          drop(w.at.x + dx*rim, .045 + height, -w.at.z + dz*rim, .055*crest,
+            height * 1.22, .09*crest, -angle, i % 3 ? blue : foam, -.38 - .41*seed);
+        }
+        const flight = (.41 + .38 * seed) * power;
+        const f = t / flight;
+        if (f >= 1) continue;
+        const distance = .13 + t * (1.35 + (i*7 % 11)*.19);
+        const y = .065 + 7.6 * t * (flight - t);
+        const size = (.021 + .029 * seed) * (1 - .52 * f) * Math.sqrt(power);
+        drop(w.at.x + dx*distance, y, -w.at.z + dz*distance, size, size*(1+1.6*Math.abs(1-2*f)),
+          size, -angle, i % 3 ? blue : foam, (f - .5) * 1.45);
+      }
+    }
+  }
+
   let loadedOnce = false;
   function draw(g, frame, steer = 0, id = 'fox', rivals = []) {
     if (!resize()) return;
@@ -386,14 +638,19 @@ export async function create(canvas) {
     for (const e of [...extras.eagles, ...extras.squirrels, ...extras.nuts, ...sprites]) if (e) e.visible = false;
     const runners = [{ r: g, id, steer, me: true }, ...rivals.filter(r => r && !r.left && !r.done && Math.abs(R.relative(g.s, r.s, courseId)) < 90).map(r => ({ r, id: r.animal || 'fox', steer: 0 }))];
     want(id);
+    spray.count = 0;
     runners.forEach((o, i) => {
       if (!models[o.id]) { want(o.id); return; }
       const a = actor(o.id, !!o.r.ghost), h = R.featureAt(courseId, o.r.s), support = landing(h, o.r, clock);
-      placeRunner(a, o.r, (support.turn || support.climbing) ? 0 : o.steer, support);
+      placeRunner(a, o.r, (support.turn || support.climbing) ? 0 : o.steer, support, dt);
       animalPose(a, o.r, frame, dt, support);
+      clearWater(a, o.r, h, clock);
+      if (!a.ghost) waterTrail(a, o.r, h, clock);
       speech(i, o.r, support);
       o.support = support; o.actor = a;
     });
+    spray.visible = spray.count > 0;
+    if (spray.visible) { spray.instanceMatrix.needsUpdate = true; spray.instanceColor.needsUpdate = true; }
     // Adler: trägt jedes Tier über den Fluss, sonst kreist einer über der Rampe.
     if (special?.kind === 'eagle' && special.end >= g.s - 10 && special.at <= g.s + 94) {
       if (!models.eagle) want('eagle');
@@ -414,37 +671,35 @@ export async function create(canvas) {
         let k = 0;
         const sq = () => extras.squirrels[k] || (extras.squirrels[k] = (() => { const a = makeActor('squirrel', false); scene.add(a.holder); return a; })());
         for (const { sp, nut } of spotMarks) {
+          nut.visible = sp.s >= g.s;
           nut.position.y = 1.55 + .1 * Math.sin(frame * 4 + sp.s); nut.rotation.y = frame * 2;
-          if (sp.s < g.s - .3 || sp.s > g.s + 58) continue;
+          if (sp.s <= g.s || sp.s > g.s + 58) continue;
           const e = sq(); k++; e.holder.visible = true; place(e.holder, sp.s, sp.lane, 0, 2.2 + .2 * Math.sin(frame * 2 + sp.s));
           pose(e, { Sitzen: { w: 1, t: fract((frame + sp.s) / 2) } }, dt);
         }
         for (const o of runners) {
           const r = o.r; if (!(r.squirrelRide > 0 || r.squirrelOff > 0) || r.ghost || !o.actor) continue;
           const e = sq(); k++; e.holder.visible = true;
-          const exit = r.squirrelOff > 0 ? clamp(1 - r.squirrelOff / R.squirrelOff, 0, 1) : null;
-          const entry = r.squirrelRide > 0 ? clamp((R.squirrelRide - r.squirrelRide) / .44, 0, 1) : 1;
-          const back = o.support.lift + .78 * SIZE[o.id] / 1.3;
-          let s = r.s - .15, lane = r.lane, y = back;
-          if (exit !== null) { s -= exit * (1.2 + r.speed * .2); lane += exit * .9; y = back * (1 - exit) + Math.sin(Math.PI * exit) * .6; }
-          else if (entry < 1) { s += (1 - entry) * .8; y = back * entry + Math.sin(Math.PI * entry) * .5; }
-          place(e.holder, s, lane, y, .1);
-          const throwing = r.nutTime > 0 ? clamp((R.nutAir - r.nutTime) / .28, 0, 1) : 0;
-          pose(e, throwing > 0 && throwing < 1 ? { Werfen: { w: 1, t: throwing * .999 } } : { Sitzen: { w: 1, t: fract(frame / 2) } }, dt);
+          rider(e, o, frame, dt);
         }
         let n = 0;
         for (const o of runners) {
           const r = o.r; if (!(r.nutTime > 0)) continue;
           const target = runners.find(x => x.r !== r && x.r.id === r.nutTarget); if (!target) continue;
           const t = clamp(1 - r.nutTime / R.nutAir, 0, 1), m = nutMesh(n++);
-          m.position.copy(P(r.s + (target.r.s - r.s) * t, r.lane + ((r.nutLane ?? target.r.lane) - r.lane) * t, 1.28 + Math.sin(Math.PI * t) * 2)); m.rotation.x = frame * 9;
+          // Erst nach dem Ausholen fliegt die Nuss von der Pfote zum Ziel.
+          const hand = o.rider?.root.getObjectByName('handR');
+          const origin = hand ? hand.getWorldPosition(new THREE.Vector3()) : P(r.s, r.lane, 1.28);
+          const flight = clamp((t - .22) / .78, 0, 1);
+          m.position.copy(origin).lerp(P(target.r.s, r.nutLane ?? target.r.lane, .86), flight);
+          m.position.y += 6.4 * flight * (1 - flight); m.rotation.x = frame * 9;
         }
       }
     }
     // Floß und Fähre fahren mit der Rennuhr.
     if (decks.length && special) {
       const ferry = special.kind === 'ferry';
-      decks.forEach((m, i) => { const d = ferry ? R.ferryPose(special, clock) : R.raftPose(special, clock, i); place(m, d.s, d.lane, d.y - (ferry ? .43 : .35) + .02 * Math.sin(clock * 2 + i)); });
+      decks.forEach((m, i) => { const d = ferry ? R.ferryPose(special, clock) : R.raftPose(special, clock, i); place(m, d.s, d.lane, d.y); });
     }
     for (const st of stars) { const seen = g.seen?.has(st.userData.key) || (special && st.userData.s >= special.at && st.userData.s <= special.end) || Math.abs(st.userData.s - g.s) > 95; st.visible = !seen; if (!seen) { st.position.y = .3 + Math.sin(frame * 3 + st.userData.s) * .12; st.rotation.y = headingAt(st.userData.s) + .5 * Math.sin(frame * 2.2 + st.userData.s); } }
     const near = Math.floor(g.s / 40);

@@ -22,9 +22,15 @@ Tiere werden erst geladen, wenn sie im Rennen vorkommen (Adler nur auf der Adler
 ## Abbildung der Spielwerte
 
 - Spielkoordinaten `(x, z)` aus `TierRace.track()` werden als three.js `(x, y, -z)` gezeichnet, damit links und rechts wie in 2D bleiben.
-- Die Kamera folgt 5,3 Einheiten hinter dem Tier auf Höhe 2,55. In niedrigen Querformaten neigt sie sich etwas stärker nach unten, damit die Pfoten über der Touchsteuerung sichtbar bleiben.
+- Die Kamera folgt leicht seitlich 5,3 Einheiten hinter dem Tier auf Höhe 2,55. In niedrigen Querformaten neigt sie sich etwas stärker nach unten, damit die Pfoten über der Touchsteuerung sichtbar bleiben.
 - Die sieben Renntiere haben artspezifische Hüftbreiten. Bei neuen Exporten die Modellversion in `want()` sowie die Versionen von Modul und `tier-app.js` erhöhen. Stand, Lauf und Sprung aus der Rennkamera und in der Auswahl prüfen.
 - Animationen: `Laufen`/`Rennen` folgen `g.stride` (Beine passen zum Weg), `Springen` folgt `g.jumpTime`, `Schwimmen` bei der Rettung aus dem Wasser, `Schuetteln` nach einem Nusstreffer, `Idle` im Stand. Adler: `Tragen`/`Fliegen`, Eichhörnchen: `Sitzen`/`Werfen`.
+
+## Rückansicht und Wasserkontakt
+
+Die Schrittfolge folgt `stride`. Das Eichhörnchen sitzt im Profil auf einem animierten Fellpunkt. Die Nuss startet an seiner Pfote. Bei einem Wasserkontakt bestimmen die Rennuhr und die Gewässergrenzen die Tropfen und Wellen. Bei reduzierter Bewegung bleiben nur Wellen sichtbar.
+
+Floß und Tier verwenden `raftPose` für Breite, Tiefe, Position und Höhe. Beim Rückweg richtet `plantFeet` die animierten Pfoten am bewegten Rand aus. `clearWater` hält das schwimmende Tier vom Holz frei. Beide betreffen nur die Darstellung. Beim Test der sieben Tiere erfolgreiche Sprünge, knappe und deutliche Fehlsprünge, Rückweg zum Ufer und zu beiden bewegten Ausgangsflößen prüfen. Beim Greifen müssen zuerst die Vorderpfoten und beim Drehen alle Pfoten auf Deckhöhe sein.
 
 ## Ändern und neu bauen
 
