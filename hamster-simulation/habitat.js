@@ -7,7 +7,10 @@ const svg=document.querySelector('#habitat-scene'), status=document.querySelecto
 const enter=document.querySelector('#habitat-house'), turn=document.querySelector('#habitat-turn');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 let state, view='3d', yaw=0, frame=0, started=0, elapsed=0, location, from, to, phase, facing=1, goal=0, house, project, animal;
-let waypoints=[], furnishing=[], renderedFittings=[], route=[], afterRoute=null;
+let waypoints=[], furnishing=[], renderedFittings=[], route=[], afterRoute=null, act=null, pendingDoor=false;
+// Echte 3D-Ansicht (three.js) wird erst beim ersten Öffnen von „3D“ geladen. Ohne WebGL bleibt die gezeichnete 3D-Ansicht.
+const box3d=document.querySelector('#habitat-3d');
+let real3d=null, loading3d=null, real3dFailed=false;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 function geometry(){
  const L=state.length,W=state.width,z=state.depth;
@@ -15,7 +18,7 @@ function geometry(){
   if(!id)return [];
   const footprint=H.footprint(state,id,i)||[i], xs=footprint.map(k=>k%4),ys=footprint.map(k=>Math.floor(k/4));
   const l=L/4*Math.min(...xs),r=L/4*(1+Math.max(...xs)),t=W/3*Math.min(...ys),b=W/3*(1+Math.max(...ys));
-  const [ww,dd]=H.itemSize(state,id)||[12,12];
+  const [ww,dd]=H.itemSize(state,id)||(id==='sand'?[r-l,b-t]:[12,12]);
   const w=Math.min(r-l-2,ww),d=Math.min(b-t-2,dd),x=(l+r)/2,y=(t+b)/2;
   return [{id,x,y,w,d,h:id==='house'?6:id==='digbox'?8:id.startsWith('sand')?3:4,z,
     left:x-w/2,right:x+w/2,back:y-d/2,front:y+d/2}];
@@ -73,6 +76,9 @@ function display(){
  if(!location){
   location={x:L*.14,y:W-1.6,z:Z};
   waypoints=[{x:L*.15,y:W*.77},{x:L*.72,y:W*.8},{x:L*.81,y:W*.26},{x:L*.32,y:W*.33}];
+  // Zwischendurch läuft der Hamster ins Laufrad und wälzt sich im Sand.
+  const visits=fittings.filter(o=>o.id==='wheel'||o.id.startsWith('sand')).map(o=>({act:o.id}));
+  waypoints.splice(1,0,...visits.slice(0,1));waypoints.splice(4,0,...visits.slice(1,2));
   if(entrance)waypoints.push({...entrance,door:true});
  }
  let petLayer=null;
@@ -134,6 +140,7 @@ function display(){
 }
 function pose(t){
  if(!animal||!location)return;
+ if(real3d&&view==='3d'){svg.dataset.behavior=phase;return;}
  const [x,y]=project(location.x,location.y,location.z);
  const layer=animal.parentNode;
  const depth=project(location.x,location.y)[1];
@@ -142,7 +149,7 @@ function pose(t){
  else if(layer.previousSibling?.hasAttribute('data-depth')===false||layer.nextSibling?.hasAttribute('data-depth')) {
   const last=renderedFittings.at(-1);if(last)last.after(layer);
  }
- const step=phase==='walk'&&!motion.matches?Math.sin(t*.023):0;
+ const step=(phase==='walk'||phase==='wheel')&&!motion.matches?Math.sin(t*(phase==='wheel'?.05:.023)):0;
  animal.setAttribute('transform',`translate(${x} ${y-Math.abs(step)*.52}) scale(${facing} 1)`);
  animal.setAttribute('opacity',phase==='hidden'?'0':phase==='down'?String(1-elapsed/800):phase==='up'?String(elapsed/800):'1');
  animal.querySelector('[data-paw=rear]').setAttribute('transform',`translate(${step*.8} 0)`);
@@ -155,7 +162,11 @@ function say(text, next){
 function change(next,target,ms){
  phase=next;from={...location};to=target;elapsed=0;started=0;phaseDuration=motion.matches&&['walk','down','up'].includes(next)?20:ms;
  if(next==='walk')facing=from.x>to.x?-1:1;
- if(next==='walk')say('Dein Hamster erkundet das Gehege.','Haus beobachten');
+ if(next==='wait')act=null;
+ if(next==='walk'||next==='leave')say('Dein Hamster erkundet das Gehege.','Haus beobachten');
+ if(next==='enter')say(act==='wheel'?'Dein Hamster steigt ins Laufrad.':'Dein Hamster hüpft ins Sandbad.','Haus beobachten');
+ if(next==='wheel')say('Dein Hamster rennt im Laufrad.','Haus beobachten');
+ if(next==='sand')say('Dein Hamster wälzt sich im Sand und pflegt so sein Fell.','Haus beobachten');
  if(next==='down')say('Dein Hamster klettert in das Mehrkammernhaus.','Haus beobachten');
  if(next==='hidden')say('Dein Hamster ist im Mehrkammernhaus und gerade nicht zu sehen.','Weiter beobachten');
  if(next==='up')say('Dein Hamster kommt aus dem Mehrkammernhaus.','Haus beobachten');
@@ -165,7 +176,7 @@ function blocked(x,y){
  return furnishing.some(o=>!['ceramic','slate','hazel'].includes(o.id)&&x>o.left-.6&&x<o.right+.6&&y>o.back-.55&&y<o.front+.55);
 }
 // Route along openings between furnishings; the last short step is into the doorway.
-function walk(target,hide=false){
+function walk(target,after='wait'){
  const step=3.5,nx=Math.ceil((state.length-2)/step)+1,ny=Math.ceil((state.width-2)/step)+1;
  const cells=Array.from({length:nx*ny},(_,i)=>({x:1+(state.length-2)*(i%nx)/(nx-1),y:1+(state.width-2)*Math.floor(i/nx)/(ny-1),z:state.depth}));
  const pass=cells.map(p=>!blocked(p.x,p.y)),prev=new Int32Array(cells.length).fill(-1);
@@ -189,8 +200,8 @@ function walk(target,hide=false){
   let j=i;while(j+1<path.length&&clear(last,path[j+1]))j++;
   if(Math.hypot(path[j].x-last.x,path[j].y-last.y)>.6){route.push(path[j]);last=path[j];}i=j+1;
  }
- if(hide||clear(last,target))route.push(target);
- afterRoute=hide?'door':'wait';
+ if(after!=='wait'||clear(last,target))route.push(target);
+ afterRoute=after;
  advance();
 }
 function advance(){
@@ -199,14 +210,28 @@ function advance(){
   const distance=Math.hypot(location.x-part.x,location.y-part.y);
   change('walk',part,clamp(150+distance*23,200,1800));
  }else if(afterRoute==='door')change('down',{...location,z:state.depth-6},800);
+ else if(act&&afterRoute===act){const o=furnishing.find(f=>f.id===act);change('enter',{x:o.x,y:o.y,z:state.depth},700);}
  else change('wait',location,motion.matches?4200:950);
 }
 function doorTrip(){
  if(!house||!location)return;
  if(phase==='hidden'){change('up',{...location,z:state.depth},800);return;}
  if(phase==='down'||phase==='up')return;
- walk({x:house.x,y:Math.min(state.width-1,house.front-.9),z:state.depth},true);
+ if(['enter','wheel','sand','leave'].includes(phase)){pendingDoor=true;if(phase==='wheel'||phase==='sand')leave();return;}
+ walk({x:house.x,y:Math.min(state.width-1,house.front-.9),z:state.depth},'door');
 }
+// Freier Platz direkt neben Laufrad oder Sandbad, möglichst vorn an der Öffnung.
+function entryFor(o){
+ const c=[{x:o.x,y:o.front+1.4},{x:o.left-1.4,y:o.y},{x:o.right+1.4,y:o.y},{x:o.x,y:o.back-1.4}];
+ return c.find(p=>p.x>1&&p.x<state.length-1&&p.y>1&&p.y<state.width-1&&!blocked(p.x,p.y))||null;
+}
+let entry=null;
+function visit(id){
+ const o=furnishing.find(f=>f.id===id);entry=o&&entryFor(o);
+ if(!entry){change('wait',location,950);return;}
+ act=id;walk({...entry,z:state.depth},id);
+}
+function leave(){change('leave',{...entry,z:state.depth},700);}
 function tick(t){
  if(!state)return;
  if(!started)started=t;
@@ -220,26 +245,42 @@ function tick(t){
   else if(phase==='down')change('hidden',location,4200);
   else if(phase==='hidden')change('up',{...location,z:state.depth},800);
   else if(phase==='up')change('wait',location,motion.matches?2600:950);
+  else if(phase==='enter'){if(pendingDoor)leave();else change(act==='wheel'?'wheel':'sand',location,act==='wheel'?5200:3600);}
+  else if(phase==='wheel'||phase==='sand')leave();
+  else if(phase==='leave'){if(pendingDoor){pendingDoor=false;phase='wait';act=null;doorTrip();}else change('wait',location,950);}
   else{
    const target=waypoints[goal++%waypoints.length];
-   if(target.door)doorTrip();else walk({...target,z:state.depth});
+   if(target.door)doorTrip();else if(target.act)visit(target.act);else walk({...target,z:state.depth});
   }
  }
  frame=requestAnimationFrame(tick);
 }
 function setView(v){
  view=v;display();document.querySelectorAll('[data-habitat-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.habitatView===v)));turn.hidden=v==='2d';
+ if(v==='3d')use3d();else{svg.toggleAttribute('hidden',false);box3d.hidden=true;real3d?.active(false);}
+}
+const api3d={
+ snapshot:()=>state&&{location,phase,act,from,to,k:phaseDuration?elapsed/phaseDuration:1,duration:phaseDuration},
+ houseClicked:()=>doorTrip(),
+ sandDepth:s=>H.sandOptions[s.sandSize]?.depth||5
+};
+function use3d(){
+ if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
+ if(real3dFailed||loading3d)return;
+ loading3d=import('./3d/gehege3d.min.js?v=1').then(m=>m.start(box3d,api3d)).then(r=>{
+  real3d=r;loading3d=null;if(view==='3d'&&state)use3d();else r.active(false);
+ },e=>{real3dFailed=true;loading3d=null;console.warn('3D-Ansicht nicht verfügbar, zeige die gezeichnete Ansicht.',e);});
 }
 document.querySelectorAll('[data-habitat-view]').forEach(b=>b.onclick=()=>setView(b.dataset.habitatView));
-turn.onclick=()=>{yaw=yaw>.12?-.32:yaw<-.12?0:.32;display();};
+turn.onclick=()=>{if(real3d&&view==='3d')real3d.turn(1);else{yaw=yaw>.12?-.32:yaw<-.12?0:.32;display();}};
 enter.onclick=doorTrip;
 svg.addEventListener('click',e=>{if(e.target.closest('[data-furniture=house]'))doorTrip();});
 return {
- open(s){if(state===s)return;this.close();state=s;location=null;goal=0;route=[];afterRoute=null;yaw=0;
+ open(s){if(state===s)return;this.close();state=s;location=null;goal=0;route=[];afterRoute=null;act=null;pendingDoor=false;yaw=0;
   setView(s.view==='2d'?'2d':'3d');enter.hidden=!house;
   say('Dein Hamster ist eingezogen und erkundet sein neues Zuhause.','Haus beobachten');
   phase='wait';change('wait',location,1400);frame=requestAnimationFrame(tick);
  },
- close(){cancelAnimationFrame(frame);state=null;location=null;phase='wait';to=null;}
+ close(){cancelAnimationFrame(frame);state=null;location=null;phase='wait';to=null;real3d?.active(false);}
 };
 })();

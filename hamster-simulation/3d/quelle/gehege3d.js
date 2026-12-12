@@ -1,0 +1,350 @@
+// Hamsterheim 4M3 · echte 3D-Ansicht des eingerichteten Geheges (three.js).
+// Wird von habitat.js erst geladen, wenn jemand die 3D-Ansicht öffnet.
+// Welt in Zentimetern: x = Gehegelänge, z = Tiefe (+z vorn, zur Kamera), y = Höhe.
+// Die Bewegung des Hamsters (Wege, Haus, Laufrad, Sandbad) bestimmt weiterhin habitat.js;
+// diese Datei zeigt sie nur in 3D und wählt passende Animationen.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { clone as klonSkelett } from 'three/addons/utils/SkeletonUtils.js';
+import { einrichtung, material, textur } from './objekte.js';
+
+const basis = new URL('./', import.meta.url);
+// Körperlänge von der Nase bis zum Schwanz in cm
+const LAENGE = { gold: 16, dsungare: 9, robo: 6.5 };
+const FELL = { gold: 'gold', dsungare: 'dsungare', robo: 'robo' };
+const MODELL_LAENGE = 1.2; // Länge des Modells in Modelleinheiten (siehe 3d4m3/hamster/README.md)
+// Laufrad und Sandbad stehen auf einem niedrigen Podest; die Einstreu bleibt dort flach
+// („Rad und Sandzone frei halten“), damit sich das Rad frei dreht und der Sand sauber bleibt.
+const FREI = id => id === 'wheel' || id.startsWith('sand');
+
+let modell = null;
+const felle = new Map();
+function ladeModell() {
+  modell ??= new GLTFLoader().loadAsync(new URL('hamster.glb', basis).href);
+  return modell;
+}
+function ladeFell(art) {
+  if (!felle.has(art)) felle.set(art, new THREE.TextureLoader().loadAsync(new URL(`fell/${FELL[art]}.webp`, basis).href).then(t => {
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+  }));
+  return felle.get(art);
+}
+export function webglMoeglich() {
+  try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+
+export async function start(container, habitat) {
+  if (!webglMoeglich()) throw new Error('WebGL fehlt');
+  const renderer = new THREE.WebGLRenderer({ antialias: devicePixelRatio < 2, alpha: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = .92;
+  container.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+  scene.environmentIntensity = .45;
+  pmrem.dispose();
+  scene.add(new THREE.HemisphereLight('#fff4dc', '#3c5a4b', 1.3));
+  const sonne = new THREE.DirectionalLight('#fff1d6', 2.2);
+  sonne.castShadow = true;
+  sonne.shadow.mapSize.set(1024, 1024);
+  sonne.shadow.bias = -.0004;
+  sonne.shadow.normalBias = .4;
+  scene.add(sonne, sonne.target);
+
+  const camera = new THREE.PerspectiveCamera(34, 1, 2, 2000);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false;
+  controls.enableDamping = true;
+  controls.dampingFactor = .12;
+  controls.minPolarAngle = .15;
+  controls.maxPolarAngle = 1.45;
+  controls.rotateSpeed = .7;
+
+  let welt = null, figur = null, frame = 0, letzte = 0, drehung = null;
+  const uhr = { t: 0 };
+
+  function groesse() {
+    const w = container.clientWidth || 1, h = container.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  let selbstGedreht = false;
+  controls.addEventListener('start', () => { selbstGedreht = true; });
+  const beobachter = new ResizeObserver(() => { groesse(); if (welt) einpassen(!selbstGedreht); });
+  beobachter.observe(container);
+  groesse();
+
+  function einpassen(neu = true) {
+    const { L, W, H } = welt;
+    const ziel = new THREE.Vector3(0, H * .32, 0);
+    const radius = Math.hypot(L, W, H) / 2;
+    const vfov = THREE.MathUtils.degToRad(camera.fov);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+    // So weit weg, dass Länge und Höhe des Geheges ins Bild passen
+    const abstand = Math.max(L * .58 / Math.tan(hfov / 2), (H * .55 + W * .4) / Math.tan(vfov / 2)) + W * .9;
+    controls.minDistance = Math.max(LAENGE.gold * 1.5, radius * .5);
+    controls.maxDistance = abstand * 1.8;
+    if (neu) {
+      const blick = new THREE.Vector3(0, Math.cos(.85), Math.sin(.85));
+      camera.position.copy(ziel).addScaledVector(blick, abstand);
+      controls.target.copy(ziel);
+    }
+    controls.update();
+  }
+
+  // ------------------------------------------------------------ Gehege
+  function baue(state, fittings) {
+    if (welt) { scene.remove(welt.gruppe); welt.gruppe.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    const L = state.length, W = state.width, H = state.height, T = state.depth;
+    const gruppe = new THREE.Group();
+    const X = x => x - L / 2, Z = y => y - W / 2;
+    // Mulden in der Einstreu um Laufrad und Sandbad
+    const mulden = fittings.filter(o => FREI(o.id)).map(o => ({ l: o.left - .8, r: o.right + .8, b: o.back - .8, f: o.front + .8 }));
+    const rampe = Math.max(8, T * .9), podest = Math.round(T * .4);
+    function einstreu(x, y) {
+      let tief = 0;
+      for (const m of mulden) {
+        const dx = Math.max(m.l - x, 0, x - m.r), dy = Math.max(m.b - y, 0, y - m.f);
+        const k = Math.max(0, 1 - Math.hypot(dx, dy) / rampe);
+        tief = Math.max(tief, k * k * (3 - 2 * k));
+      }
+      return T - (T - podest) * tief + Math.sin(x * .41 + y * .23) * .25 + Math.sin(x * .13 - y * .37) * .35;
+    }
+    // Boden, Glas und Rahmen
+    const boden = new THREE.Mesh(new THREE.BoxGeometry(L + 2, 1, W + 2), new THREE.MeshStandardMaterial({ color: '#2e3b33', roughness: .9 }));
+    boden.position.y = -.5; boden.receiveShadow = true; gruppe.add(boden);
+    const tisch = new THREE.Mesh(new THREE.PlaneGeometry(L * 3, W * 5), new THREE.ShadowMaterial({ opacity: .28 }));
+    tisch.rotation.x = -Math.PI / 2; tisch.position.y = -1; tisch.receiveShadow = true; gruppe.add(tisch);
+    // Einstreu als Höhenfeld
+    const nx = Math.ceil(L / 1.6), ny = Math.ceil(W / 1.6);
+    const oben = new THREE.PlaneGeometry(L, W, nx, ny); oben.rotateX(-Math.PI / 2);
+    const p = oben.attributes.position, uv = oben.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) + L / 2, y = p.getZ(i) + W / 2;
+      p.setY(i, einstreu(x, y)); uv.setXY(i, x / 22, y / 22);
+    }
+    oben.computeVertexNormals();
+    const streu = new THREE.Mesh(oben, new THREE.MeshStandardMaterial({ map: textur.einstreu(), roughness: 1 }));
+    streu.receiveShadow = true; gruppe.add(streu);
+    // Seiten der Einstreu: hinter dem Glas sieht man die Schichten und Gänge
+    const seiten = new THREE.MeshStandardMaterial({ map: textur.schichten(), roughness: 1 });
+    const kanten = [[[0, W], [L, W]], [[L, W], [L, 0]], [[L, 0], [0, 0]], [[0, 0], [0, W]]];
+    for (const [[x0, y0], [x1, y1]] of kanten) {
+      const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 1.6), pos = [], uvs = [], idx = [];
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, h = einstreu(x, y), u = Math.hypot(x - x0, y - y0) / 25;
+        pos.push(X(x), 0, Z(y), X(x), h, Z(y)); uvs.push(u, 0, u, h / 25);
+        if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      gruppe.add(new THREE.Mesh(g, seiten));
+    }
+    const glas = new THREE.MeshPhysicalMaterial({ color: '#dff8ef', roughness: .05, transparent: true, opacity: .12, depthWrite: false, side: THREE.DoubleSide });
+    const rahmen = new THREE.MeshStandardMaterial({ color: '#33443b', roughness: .5, metalness: .3 });
+    for (const [w, x, z, ry] of [[L, 0, -W / 2, 0], [L, 0, W / 2, 0], [W, -L / 2, 0, Math.PI / 2], [W, L / 2, 0, Math.PI / 2]]) {
+      const scheibe = new THREE.Mesh(new THREE.PlaneGeometry(w, H), glas);
+      scheibe.position.set(x, H / 2, z); scheibe.rotation.y = ry; scheibe.renderOrder = 2; gruppe.add(scheibe);
+    }
+    const leiste = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), rahmen); m.position.set(x, y, z); gruppe.add(m); };
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) leiste(.8, H, .8, sx * L / 2, H / 2, sz * W / 2);
+    for (const y of [.3, H]) { leiste(L + .8, .8, .8, 0, y, -W / 2); leiste(L + .8, .8, .8, 0, y, W / 2); leiste(.8, .8, W, -L / 2, y, 0); leiste(.8, .8, W, L / 2, y, 0); }
+
+    // Einrichtung
+    const dinge = [], flaechen = [];
+    for (const o of fittings) {
+      const mass = { w: o.w, d: o.d };
+      if (o.id === 'wheel') mass.durchmesser = state.diameter;
+      if (o.id === 'sand') { mass.sandtiefe = habitat.sandDepth(state); mass.zone = state.sandSize === 'zone'; }
+      if (o.id === 'sand2' || o.id === 'sand3') mass.sandtiefe = 7;
+      const obj = einrichtung(o.id, mass);
+      if (!obj) continue;
+      const y = FREI(o.id) ? podest - .2 : einstreu(o.x, o.y) - .3;
+      obj.position.set(X(o.x), y, Z(o.y));
+      obj.userData.id = o.id; obj.userData.feld = o;
+      gruppe.add(obj); dinge.push(obj);
+      const ud = obj.userData;
+      if (ud.oberflaeche !== undefined) flaechen.push({ o, y: y + ud.oberflaeche });
+      if (o.id === 'house' && state.waterOnHouse) {
+        const napf = einrichtung('water', { w: 8, d: 8 });
+        napf.position.set(X(o.right - 4), y + ud.dachFlaeche, Z(o.back + 4));
+        gruppe.add(napf);
+      }
+    }
+    scene.add(gruppe);
+    const s = Math.max(L, W);
+    sonne.position.set(-L * .35, H * 2.2, W * 1.4);
+    sonne.target.position.set(0, 0, 0);
+    Object.assign(sonne.shadow.camera, { left: -s * .7, right: s * .7, top: s * .7, bottom: -s * .7, near: 1, far: H * 5 });
+    sonne.shadow.camera.updateProjectionMatrix();
+    welt = { gruppe, L, W, H, T, podest, X, Z, einstreu, dinge, flaechen, state };
+    welt.boden = (x, y) => {
+      let h = einstreu(x, y);
+      for (const f of flaechen) if (x > f.o.left && x < f.o.right && y > f.o.back && y < f.o.front && !FREI(f.o.id)) h = Math.max(h, f.y);
+      return h;
+    };
+    welt.ding = id => dinge.find(d => d.userData.id === id);
+    einpassen(true);
+  }
+
+  // ------------------------------------------------------------ Hamster
+  async function hamster(art) {
+    const [gltf, fell] = await Promise.all([ladeModell(), ladeFell(art)]);
+    const modellKopie = klonSkelett(gltf.scene);
+    modellKopie.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.frustumCulled = false;
+      if (o.material.name === 'Fell') { o.material = o.material.clone(); o.material.map = fell; o.material.needsUpdate = true; }
+    });
+    const massstab = LAENGE[art] / MODELL_LAENGE;
+    modellKopie.scale.setScalar(massstab);
+    const rolle = new THREE.Group(); rolle.add(modellKopie);
+    const halter = new THREE.Group(); halter.add(rolle);
+    const mixer = new THREE.AnimationMixer(modellKopie);
+    const clips = Object.fromEntries(gltf.animations.map(c => [c.name, mixer.clipAction(c)]));
+    clips.Springen.setLoop(THREE.LoopOnce); clips.Springen.clampWhenFinished = true;
+    return { halter, rolle, mixer, clips, massstab, aktuell: null, blick: 0, pos: null, phase: null, warten: 'Idle', zufall: 1 };
+  }
+  function spiele(h, name, tempo = 1) {
+    const neu = h.clips[name];
+    if (h.aktuell !== neu) {
+      neu.reset().play();
+      if (h.aktuell) neu.crossFadeFrom(h.aktuell, name === 'Springen' ? .12 : .25, false);
+      h.aktuell = neu;
+    }
+    neu.timeScale = tempo;
+  }
+
+  const lerp = THREE.MathUtils.lerp;
+  const glatt = k => k * k * (3 - 2 * k);
+  function zeige(dt) {
+    const h = figur, z = habitat.snapshot();
+    if (!h || !welt || !z || !z.location) return;
+    const { X, Z, T } = welt;
+    const ort = z.location;
+    let x = X(ort.x), y = welt.boden(ort.x, ort.y), zz = Z(ort.y), sichtbar = true, rolle = 0;
+    if (z.phase !== h.phase) {
+      h.phase = z.phase;
+      if (z.phase === 'wait') { h.zufall = (h.zufall * 9301 + 49297) % 233280; const r = h.zufall / 233280; h.warten = r < .55 ? 'Idle' : r < .8 ? 'MaennchenIdle' : 'Putzen'; }
+    }
+    const ziel = z.act ? welt.ding(z.act) : null;
+    const innen = () => {
+      const ud = ziel.userData;
+      if (ud.art === 'laufrad') return ziel.localToWorld(ud.innen.clone()).sub(welt.gruppe.position);
+      return new THREE.Vector3(ziel.position.x, ziel.position.y + ud.oberflaeche, ziel.position.z);
+    };
+    const k = glatt(Math.min(1, z.k));
+    if (ziel && (z.phase === 'enter' || z.phase === 'leave')) {
+      const draussen = z.phase === 'enter' ? z.from : z.to;
+      const a = new THREE.Vector3(X(draussen.x), welt.boden(draussen.x, draussen.y), Z(draussen.y)), b = innen();
+      const t = z.phase === 'enter' ? k : 1 - k;
+      x = lerp(a.x, b.x, t); zz = lerp(a.z, b.z, t);
+      y = lerp(a.y, b.y, t) + Math.sin(t * Math.PI) * Math.max(3, h.massstab * .35);
+    } else if (ziel && (z.phase === 'wheel' || z.phase === 'sand')) {
+      const b = innen(); x = b.x; y = b.y; zz = b.z;
+      if (z.phase === 'sand') {
+        const huelle = Math.sin(Math.min(1, z.k) * Math.PI);
+        rolle = Math.sin(uhr.t * 6) * 1.2 * huelle;
+        y += Math.abs(Math.sin(rolle)) * h.massstab * .18;
+      }
+    } else if (['down', 'up', 'hidden'].includes(z.phase)) {
+      const haus = welt.ding('house');
+      if (haus) {
+        const tief = Math.min(1, Math.max(0, (T - ort.z) / 6));
+        x = lerp(x, haus.position.x, tief * .55); zz = lerp(zz, haus.position.z, tief * .55);
+        y = haus.position.y + .4 + (1 - tief) * (y - haus.position.y - .4);
+      }
+      sichtbar = z.phase !== 'hidden';
+    }
+    // Blickrichtung aus der Bewegung
+    const vorher = h.pos ?? new THREE.Vector3(x, y, zz);
+    const dx = x - vorher.x, dz = zz - vorher.z, weg = Math.hypot(dx, dz);
+    const tempo = dt > 0 ? weg / dt : 0;
+    let blickZiel = h.blick;
+    if (z.phase === 'wheel') blickZiel = Math.PI / 2;
+    else if (weg > .02) blickZiel = Math.atan2(dx, dz);
+    let dw = blickZiel - h.blick; dw = Math.atan2(Math.sin(dw), Math.cos(dw));
+    h.blick += dw * Math.min(1, dt * 10);
+    h.halter.position.set(x, lerp(vorher.y, y, Math.min(1, dt * 14)), zz);
+    h.halter.rotation.y = h.blick;
+    h.rolle.rotation.z = rolle;
+    h.halter.visible = sichtbar;
+    h.pos = h.halter.position.clone();
+    // Animation passend zur Phase
+    const lauf = .55 * h.massstab, renn = 1.7 * h.massstab;
+    if (z.phase === 'walk' || z.phase === 'down' || z.phase === 'up') {
+      if (tempo < lauf * 1.6) spiele(h, 'Laufen', Math.max(.6, tempo / lauf));
+      else spiele(h, 'Rennen', Math.min(2.2, Math.max(.7, tempo / renn)));
+    } else if (z.phase === 'enter' || z.phase === 'leave') spiele(h, 'Springen', .9 / Math.max(.3, z.duration / 1000));
+    else if (z.phase === 'wheel') {
+      spiele(h, 'Rennen', 1.5);
+      ziel?.userData.drehen?.(renn * 1.5 * dt);
+    } else if (z.phase === 'sand') spiele(h, 'Idle', 1.4);
+    else spiele(h, z.phase === 'wait' ? h.warten : 'Idle');
+    h.mixer.update(dt);
+  }
+
+  function schleife(t) {
+    frame = requestAnimationFrame(schleife);
+    const dt = letzte ? Math.min(.1, (t - letzte) / 1000) : 0; letzte = t; uhr.t += dt;
+    if (drehung) {
+      const k = Math.min(1, (t - drehung.start) / 450), winkel = drehung.winkel * (glatt(k) - drehung.bisher);
+      drehung.bisher = glatt(k);
+      camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), winkel).add(controls.target);
+      if (k === 1) drehung = null;
+    }
+    controls.update();
+    zeige(dt);
+    renderer.render(scene, camera);
+  }
+
+  // Antippen des Hauses: Hamster geht hinein oder kommt heraus
+  const zeiger = new THREE.Vector2(), strahl = new THREE.Raycaster();
+  let unten = null;
+  renderer.domElement.addEventListener('pointerdown', e => { unten = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!unten || Math.hypot(e.clientX - unten[0], e.clientY - unten[1]) > 6 || !welt) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    zeiger.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    strahl.setFromCamera(zeiger, camera);
+    const haus = welt.ding('house');
+    if (haus && strahl.intersectObject(haus, true).length) habitat.houseClicked();
+  });
+
+  let laeuft = false;
+  function aktiv(an) {
+    if (an === laeuft) return;
+    laeuft = an; letzte = 0;
+    if (an) frame = requestAnimationFrame(schleife); else cancelAnimationFrame(frame);
+  }
+  aktiv(true);
+  return {
+    get state() { return welt?.state; },
+    active: aktiv,
+    async build(state, fittings) {
+      selbstGedreht = false;
+      baue(state, fittings);
+      const art = state.species, h = await hamster(art);
+      if (welt?.state !== state) return;
+      if (figur) scene.remove(figur.halter);
+      figur = h; scene.add(h.halter);
+    },
+    turn(richtung = 1) { drehung = { start: performance.now(), winkel: richtung * Math.PI / 4, bisher: 0 }; },
+    reset() { selbstGedreht = false; if (welt) einpassen(true); },
+    stop() {
+      aktiv(false); beobachter.disconnect(); controls.dispose();
+      renderer.dispose(); renderer.domElement.remove(); welt = null; figur = null;
+    },
+  };
+}

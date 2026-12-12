@@ -197,6 +197,10 @@ body.habitat-mode{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100d
 .habitat-window::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(3deg,#ffffff06 0 1px,transparent 1px 5px);}
 #habitat-scene{display:block;width:100%;height:100%;padding:clamp(2px,2.2vw,26px);filter:drop-shadow(0 11px 15px #10181255)}
 #habitat-scene [data-furniture=house]{cursor:pointer}
+#habitat-scene[hidden],#habitat-3d[hidden]{display:none}
+#habitat-3d{position:absolute;inset:0;touch-action:none;cursor:grab}
+#habitat-3d:active{cursor:grabbing}
+#habitat-3d canvas{display:block;width:100%;height:100%}
 .habitat-strip{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:3px max(8px,env(safe-area-inset-right)) 3px max(8px,env(safe-area-inset-left));background:#182f28;border-top:1px solid #789682}
 .habitat-strip p{font-size:clamp(.75rem,2.7vw,.96rem);line-height:1.28;margin:0;color:#fff1d2;min-height:2.56em;display:flex;align-items:center}
 #habitat-house{font-size:clamp(.74rem,2.7vw,.92rem);max-width:48vw}
