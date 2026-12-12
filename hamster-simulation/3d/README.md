@@ -32,7 +32,7 @@ Das Mehrkammernhaus steht auf Stützen unter der Einstreu. Nur das bündige Dach
 
 Die Wege des Hamsters bestimmt weiter `habitat.js` (gilt für 2D und 3D). Neu dort: Zwischen den Wegpunkten läuft der Hamster ins Laufrad (`enter` → `wheel` → `leave`) und ins Sandbad (`enter` → `sand` → `leave`). „Haus beobachten“ holt ihn vorher heraus. Die 3D-Szene liest den Zustand über `snapshot()` und wählt die Animation: Laufen/Rennen beim Gehen, Springen beim Ein- und Aussteigen, Rennen mit drehendem Rad, im Sand scharren, auf beide Seiten rollen, Vorder- und Hinterpfoten bewegen und wieder aufstehen, beim Warten Idle, Männchen oder Putzen.
 
-In 3D: ziehen dreht; „Verschieben“ schaltet Ziehen auf Schwenken um. Mit zwei Fingern sind Verschieben und Zoomen zugleich möglich. Rechts ziehen oder Pfeiltasten im fokussierten 3D-Bild verschieben; das Mausrad zoomt zur Zeigerposition. ⤢ setzt zurück; ↷ dreht um 45° am aktuellen Blickpunkt. Antippen des Hauses schickt den Hamster hinein.
+In WebGL sitzen zwei Steuerkreuze am Bildrand: links den Bildausschnitt verschieben, rechts drehen (15° je Klick) und mit + / − zoomen. ⤢ passt das ganze Gehege ein. Das linke ✥ schaltet Einfinger-Ziehen von Drehen auf Verschieben um; mit zwei Fingern gehen Verschieben und Zoomen zugleich. Am Rechner verschieben rechte Maustaste oder Pfeiltasten im fokussierten 3D-Bild; + und − zoomen, [ und ] drehen, das Mausrad zoomt zur Zeigerposition. Antippen des Hauses schickt den Hamster hinein. Im flachen Querformat steht der kurze Status neben den Ansichtstasten statt in einer eigenen Seitenspalte.
 
 ## Ändern und neu bauen
 
