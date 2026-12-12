@@ -631,7 +631,7 @@ function start3d(){
  if(draw3d){if(draw3d.ready){use3d=true;$('scene3d').hidden=false;showPreview();}return;}
  if(loading3d||offline||simpleGraphics)return;
  const box=$('scene3d');box.hidden=false;box.style.opacity=0;
- loading3d=import('./3d/tier3d.min.js?v=6').then(m=>m.create(box)).then(d=>{
+ loading3d=import('./3d/tier3d.min.js?v=7').then(m=>m.create(box)).then(d=>{
   draw3d=d;d.preview(activeAnimal(),$('animalPreview'));
   d.onReady=()=>{d.ready=true;box.style.opacity='';if(simpleGraphics){box.hidden=true;return;}use3d=true;showPreview();};
  }).catch(()=>{box.hidden=true;loading3d=null;});
