@@ -3,7 +3,7 @@ const H=HamsterHome,S=FourM3Saves,$=s=>document.querySelector(s),all=s=>[...docu
 const project='hamster-simulation',game='hamsterheim',url='https://4m3projects.github.io/hamster-simulation/';
 const q=new URLSearchParams(location.search),requested=q.get('save');
 let id=/^[a-z0-9-]{1,96}$/.test(requested||'')?requested:'aktuelles-gehege';
-let aimPos=null, pieceDrag=null;
+let aimPos=null, pieceDrag=null, placementClick=null;
 let angle=-9,panX=0,panY=0,magnify=1,panning=false,drag=null,aim=null;
 const sideNames={front:'Vorne',back:'Hinten',left:'Links',right:'Rechts'};
 let s=H.initial(),chosen='house',status='',saveBlocked=false,liveReady=false,queue=Promise.resolve(),dialogFrom=null;
@@ -228,7 +228,7 @@ function updatePlan(){
   const group=el('span',undefined,'piece');group.append(icon(H.furniture[item].icon));
   if(item==='house'&&s.waterOnHouse){const bowl=icon('water');bowl.classList.add('roof-bowl');group.append(bowl);}
   if(s.supports.includes(item)&&!s.bedding)group.append(el('span',undefined,'stilts'));
-  b.append(group);b.disabled=s.stage!==2;b.onclick=e=>{if(e.detail===0&&s.stage===2)openEquipment(item);};
+  b.append(group);b.disabled=s.stage!==2;b.onclick=()=>{if(!aim&&!panning&&s.stage===2)openEquipment(item);};
   floor.append(b);
  }
  board.append(floor);
@@ -327,14 +327,19 @@ function finishPlacement(item,point,focus=true){
  if(focus)($(`[data-piece="${item}"]`)||$('.free-floor'))?.focus({preventScroll:true});
 }
 const plan=$('#board');
+plan.addEventListener('click',e=>{
+ const hit=placementClick;
+ if(hit&&e.detail>0&&performance.now()-hit.t<320&&Math.hypot(e.clientX-hit.x,e.clientY-hit.y)<18){
+  placementClick=null;e.preventDefault();e.stopImmediatePropagation();
+ }
+},true);
 plan.addEventListener('pointerdown',e=>{
  const floor=e.target.closest('.free-floor'),item=e.target.closest('[data-piece]')?.dataset.piece;
  if(!floor||panning||s.stage!==2||!e.isPrimary||e.button!==0||(!aim&&!item))return;
  const point=boardPoint(floor,e.clientX,e.clientY);if(!point)return;
  const r=!aim&&H.rects(s).find(x=>x.id===item);
  pieceDrag={floor,id:e.pointerId,item:aim||item,tap:!aim,x:e.clientX,y:e.clientY,dx:r?r.x-point.x:0,dy:r?r.y-point.y:0};
- if(item)e.preventDefault();
- plan.setPointerCapture(e.pointerId);
+ (e.target.closest('[data-piece]')||plan).setPointerCapture(e.pointerId);
 });
 plan.addEventListener('pointermove',e=>{
  const d=pieceDrag;if(d?.id!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)<5&&!d.dragged)return;
@@ -346,7 +351,8 @@ plan.addEventListener('pointermove',e=>{
 });
 plan.addEventListener('pointerup',e=>{
  const d=pieceDrag;if(d?.id!==e.pointerId)return;pieceDrag=null;d.ghost?.remove();
- if(d.tap&&!d.dragged&&d.floor.isConnected){d.floor.querySelector('[data-piece="'+d.item+'"]')?.focus({preventScroll:true});openEquipment(d.item);return;}
+ if(d.tap&&!d.dragged)return;
+ placementClick={x:e.clientX,y:e.clientY,t:performance.now()};
  const point=boardPoint(d.floor,e.clientX,e.clientY);
  if(point)finishPlacement(d.item,{x:point.x+d.dx,y:point.y+d.dy},e.pointerType!=='touch');
 });
