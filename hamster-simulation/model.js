@@ -31,6 +31,7 @@ const offers=[
 ];
 const heavy=['house','wheel','sand','sand2','sand3','hide','hide2','hide3','cork','ceramic','slate','digbox'];
 const sandOptions={small:{name:'Kleine Sandschale',size:[18,16],depth:3},dwarf:{name:'Sandbad für Zwerghamster',size:[20,20],depth:5},large:{name:'Große Sandschale',size:[30,25],depth:10},tray:{name:'Erste Sandschale für Roborowski',size:[25,40],depth:7},pair:{name:'Zwei Sandschalen für Roborowski (alter Spielstand)',size:[50,40],depth:7},zone:{name:'Sandzone im Gehege',size:null,depth:7}};
+const supplies={food:{name:'Hamsterfutter',tip:'Im Hamsterschrank aufbewahren. Die tägliche Fütterung kommt in einem späteren Kapitel.'},coolbox:{name:'Kühlbox',tip:'Ein eigener Platz für Vorräte, die gekühlt werden müssen. In dieser Beta ist die Box nur Teil des Hamsterschranks.'}};
 const products=Object.fromEntries([
  ...offers.map((offer,i)=>({id:'cage-'+i,key:'cage',category:'cages',name:offer.name,offer})),
  ...[20,25,27,30,32].map(diameter=>({id:'wheel-'+diameter,key:'wheel',category:'wheels',name:`Laufrad Ø ${diameter} cm`,diameter})),
@@ -38,12 +39,13 @@ const products=Object.fromEntries([
  ...Object.entries(sandOptions).map(([sandSize,v])=>({id:'sand-'+sandSize,key:'sand',category:'sand',name:v.name,sandSize,legacy:sandSize==='pair'})),
  {id:'sand-tray-second',key:'sand2',category:'sand',name:'Zweite Sandschale für Roborowski',roboOnly:true},
  {id:'sand-tray-extra',key:'sand3',category:'sand',name:'Zusätzliche Sandschale (20 × 20 cm)'},
+ ...Object.entries(supplies).map(([key,f])=>({id:'supply-'+key,key,name:f.name,category:'supplies'})),
  {id:'bedding-safe',key:'bedding',category:'fittings',name:'Grabfähige, staubarme Einstreu'},
  {id:'bedding-scent',key:'bedding',category:'fittings',name:'Parfümierte Einstreu',reject:'Nimm unparfümierte, staubarme Einstreu, in der Gänge halten.'},
  ...Object.entries(furniture).filter(([key])=>!['wheel','sand','sand2','sand3'].includes(key)).map(([key,f])=>({id:'item-'+key,key,category:'fittings',name:f.name}))
 ].map(p=>[p.id,p]));
 const needs=['cage',...required,'bedding'];
-const initial=()=>({version:3,species:'dsungare',view:'2d',stage:0,length:120,width:50,height:50,depth:25,vent:false,owned:[],supports:[],bedding:false,diameter:20,sandSize:'small',slots:Array(count).fill(null),waterOnHouse:false,moved:false,purchasedHousing:false,purchasedBedding:false,cart:[]});
+const initial=()=>({version:3,species:'dsungare',view:'2d',stage:0,length:120,width:50,height:50,depth:25,vent:false,owned:[],supports:[],bedding:false,diameter:20,sandSize:'small',slots:Array(count).fill(null),free:{},waterOnHouse:false,moved:false,purchasedHousing:false,purchasedBedding:false,cart:[]});
 function applyPreset(s){[s.length,s.width,s.height]=species[s.species].preset;}
 function owned(s,key){
  if(key==='cage')return s.purchasedHousing;
@@ -78,7 +80,7 @@ function orderCart(s){
  if(!s.cart.length)return {ok:false,reason:'Der Warenkorb ist leer.'};
  const order=s.cart.map(id=>products[id]), issue=order.map(p=>offered(s,p)).find(Boolean);
  if(issue)return {ok:false,reason:issue};
- const next={...s,owned:[...s.owned],slots:[...s.slots],supports:[...s.supports]};
+ const next={...s,owned:[...s.owned],slots:[...s.slots],supports:[...s.supports],free:{...s.free}};
  for(const p of order){
   if(p.offer){[next.length,next.width,next.height]=p.offer.size;next.vent=true;next.purchasedHousing=true;next.bedding=false;}
   else if(p.key==='bedding'){next.purchasedBedding=true;}
@@ -122,14 +124,14 @@ function sandFits(s,key){
  return key==='zone'?s.species!=='robo'||s.length*s.width/3>=2000:o.size[0]>=a.sand[0]&&o.size[1]>=a.sand[1];
 }
 function sandArea(s){
- const available=s.slots.includes('sand');
+ const available=placed(s,'sand');
  const shape=sandOptions[s.sandSize]?.size;
  const zone=s.sandSize==='zone';
  const main=available?(zone?Math.floor(s.length*s.width/3):shape?shape[0]*shape[1]:0):0;
- return main+(s.slots.includes('sand2')?1000:0)+(s.slots.includes('sand3')?400:0);
+ return main+(placed(s,'sand2')?1000:0)+(placed(s,'sand3')?400:0);
 }
 function sandComplete(s){
- return s.species==='robo'?s.slots.includes('sand')&&sandArea(s)>=2000:sandFits(s,s.sandSize);
+ return s.species==='robo'?placed(s,'sand')&&sandArea(s)>=2000:sandFits(s,s.sandSize);
 }
 function itemSize(s,item){
  if(item==='sand')return sandOptions[s.sandSize]?.size||null;
@@ -148,6 +150,39 @@ function footprint(s,item,i){
  if(col+n>cols||row+m>rows)return null;
  return Array.from({length:n*m},(_,j)=>(row+Math.floor(j/n))*cols+col+j%n);
 }
+const placed=(s,item)=>s.slots.includes(item)||Object.hasOwn(s.free||{},item);
+function footprintRect(s,item,index){
+ const area=footprint(s,item,index)||[index], xs=area.map(k=>k%cols),ys=area.map(k=>Math.floor(k/cols));
+ const unitX=s.length/cols,unitY=s.width/rows;
+ const l=unitX*Math.min(...xs),r=unitX*(1+Math.max(...xs)),t=unitY*Math.min(...ys),b=unitY*(1+Math.max(...ys));
+ const [w,d]=itemSize(s,item)||[r-l,b-t];
+ return box(item,(l+r)/2,(t+b)/2,Math.min(w,r-l-2),Math.min(d,b-t-2));
+}
+function box(id,x,y,w,d){return {id,x,y,w,d,left:x-w/2,right:x+w/2,back:y-d/2,front:y+d/2};}
+function freeRect(s,id,x,y,clampEdges=false){
+ const [w,d]=itemSize(s,id)||[s.length,s.width/3];
+ if(!Number.isFinite(x)||!Number.isFinite(y)||w>s.length||d>s.width)return null;
+ if(clampEdges){
+  x=Math.max(w/2,Math.min(s.length-w/2,x));
+  y=id==='digbox'?s.width-d/2:Math.max(d/2,Math.min(s.width-d/2,y));
+ }
+ if(x<w/2-.001||x>s.length-w/2+.001||y<d/2-.001||y>s.width-d/2+.001||(id==='digbox'&&Math.abs(y-(s.width-d/2))>.001))return null;
+ return box(id,x,y,w,d);
+}
+const overlaps=(a,b)=>a.left<b.right-.001&&b.left<a.right-.001&&a.back<b.front-.001&&b.back<a.front-.001;
+function rects(s){
+ return [...s.slots.flatMap((id,i)=>id?[footprintRect(s,id,i)]:[]),...Object.entries(s.free||{}).flatMap(([id,p])=>{const r=freeRect(s,id,p.x,p.y);return r?[r]:[];})];
+}
+function moveFree(s,id,x,y){
+ if(s.moved||!s.purchasedHousing||!Object.hasOwn(furniture,id)||!owned(s,id))return false;
+ const r=freeRect(s,id,x,y,true);
+ if(!r||rects(s).some(o=>o.id!==id&&overlaps(r,o)))return false;
+ s.free={...s.free,[id]:{x:r.x,y:r.y}};
+ s.slots=s.slots.map(k=>k===id?null:k);
+ if(id==='water')s.waterOnHouse=false;
+ s.bedding=false;
+ return true;
+}
 function layout(s){
  const cells=Array(count).fill(null);
  let ok=true;
@@ -157,23 +192,26 @@ function layout(s){
   if(!area||i!==area[0]){ok=false;cells[i]??={item,i};continue;}
   for(const cell of area){if(cells[cell])ok=false;else cells[cell]={item,i};}
  }
+ const all=rects(s);
+ if(all.length!==s.slots.filter(Boolean).length+Object.keys(s.free||{}).length)ok=false;
+ if(all.some((r,i)=>all.slice(i+1).some(other=>overlaps(r,other))))ok=false;
  return {cells,ok};
 }
 function onRoof(s){
- if(s.moved||!s.purchasedHousing||!owned(s,'water')||!s.slots.includes('house'))return false;
- s.slots=s.slots.map(k=>k==='water'?null:k);s.waterOnHouse=true;s.bedding=false;return true;
+ if(s.moved||!s.purchasedHousing||!owned(s,'water')||!placed(s,'house'))return false;
+ s.slots=s.slots.map(k=>k==='water'?null:k);if(s.free)delete s.free.water;s.waterOnHouse=true;s.bedding=false;return true;
 }
 function remove(s,item){
  if(s.moved)return false;
  const i=s.slots.indexOf(item);
- if(i<0&&!(item==='water'&&s.waterOnHouse))return false;
- if(i>=0)s.slots[i]=null;
+ if(!placed(s,item)&&!(item==='water'&&s.waterOnHouse))return false;
+ if(i>=0)s.slots[i]=null;if(s.free)delete s.free[item];
  s.supports=s.supports.filter(k=>k!==item);
  if(item==='house'||item==='water')s.waterOnHouse=false;
  s.bedding=false;return true;
 }
 function support(s,item){
- if(s.moved||!heavy.includes(item)||!s.slots.includes(item))return false;
+ if(s.moved||!heavy.includes(item)||!placed(s,item))return false;
  if(!s.supports.includes(item))s.supports.push(item);
  return true;
 }
@@ -216,11 +254,16 @@ function safe(s){
  for(let i=0;i<count;i++)if(!(i in s.slots)||(s.slots[i]!==null&&!Object.hasOwn(furniture,s.slots[i])))return null;
  if(!Array.isArray(s.cart)||s.cart.length>needs.length+Object.keys(furniture).length||Array.from(s.cart).some(id=>!Object.hasOwn(products,id)))return null;
  if(new Set(s.cart.map(id=>products[id].key)).size!==s.cart.length)return null;
- const used=s.slots.filter(Boolean);if(new Set(used).size!==used.length||(s.waterOnHouse&&(!used.includes('house')||used.includes('water'))))return null;
+ const free=s.free===undefined?{}:s.free;
+ if(!free||typeof free!=='object'||Array.isArray(free)||Object.keys(free).length>Object.keys(furniture).length)return null;
+ if(Object.entries(free).some(([id,p])=>!Object.hasOwn(furniture,id)||!p||!freeRect(s,id,p.x,p.y)))return null;
+ const used=[...s.slots.filter(Boolean),...Object.keys(free)];if(new Set(used).size!==used.length||(s.waterOnHouse&&(!used.includes('house')||used.includes('water'))))return null;
  if(!Array.isArray(s.supports)||s.supports.length>heavy.length||new Set(s.supports).size!==s.supports.length||Array.from(s.supports).some(k=>!heavy.includes(k)||!used.includes(k)))return null;
  const owned=s.owned===undefined?[...used,...(s.waterOnHouse?['water']:[])]:s.owned;
- if(!Array.isArray(owned)||owned.length>Object.keys(furniture).length||new Set(owned).size!==owned.length||Array.from(owned).some(k=>!Object.hasOwn(furniture,k)))return null;
+ if(!Array.isArray(owned)||owned.length>Object.keys(furniture).length+Object.keys(supplies).length||new Set(owned).size!==owned.length||Array.from(owned).some(k=>!Object.hasOwn(furniture,k)&&!Object.hasOwn(supplies,k)))return null;
  const out=Object.fromEntries(Object.keys(initial()).map(k=>[k,['slots','supports','cart'].includes(k)?[...s[k]]:s[k]]));
+ out.free=Object.fromEntries(Object.entries(free).map(([id,{x,y}])=>[id,{x,y}]));
+ if(Object.keys(free).length&&!layout(out).ok)return null;
  out.owned=[...new Set([...owned,...used,...(s.waterOnHouse?['water']:[])])];
  if(!out.purchasedHousing&&(out.stage>=2||used.length||out.waterOnHouse))return null;
  if(out.moved&&checks(out).some(c=>!c.ok))return null;
@@ -236,11 +279,11 @@ function checks(s){
   {step:1,ok:wide,title:'Zusammenhängende Grundfläche',tip:`Mindestens ${(a.area/10000).toLocaleString('de-DE',{minimumFractionDigits:2})} m² am Stück, zum Beispiel ${a.preset.join(' × ')} cm innen. Etagen zählen nicht mit.`},
   {step:1,ok:s.height>=a.height,title:'Gehegehöhe',tip:`Mindestens ${a.height} cm Innenhöhe. Das Laufrad steht in einer eigenen, gesicherten Ecke.`},
   {step:1,ok:s.vent,title:'Belüftung und Abdeckung',tip:'Wähle die gut belüftete, gesicherte Gitterabdeckung statt eines geschlossenen Deckels.'},
-  {step:2,ok:required.every(k=>s.slots.includes(k)||(k==='water'&&s.waterOnHouse)),title:'Alle fünf Dinge eingerichtet',tip:'Mehrkammernhaus, Laufrad, Sandbad, Verstecke und Wassernapf gehören ins Gehege.'},
-  {step:2,ok:heavy.every(k=>!s.slots.includes(k)||s.supports.includes(k)),title:'Schwere Einrichtung gesichert',tip:'Wähle Haus, Laufrad, Sandbad und das Keramikversteck nacheinander und setze sie auf standsichere Stützen, bevor die Einstreu hineinkommt.'},
+  {step:2,ok:required.every(k=>placed(s,k)||(k==='water'&&s.waterOnHouse)),title:'Alle fünf Dinge eingerichtet',tip:'Mehrkammernhaus, Laufrad, Sandbad, Verstecke und Wassernapf gehören ins Gehege.'},
+  {step:2,ok:heavy.every(k=>!placed(s,k)||s.supports.includes(k)),title:'Schwere Einrichtung gesichert',tip:'Wähle Haus, Laufrad, Sandbad und das Keramikversteck nacheinander und setze sie auf standsichere Stützen, bevor die Einstreu hineinkommt.'},
   {step:2,ok:s.diameter>=a.wheel&&s.diameter+5<=s.height,title:'Passendes Laufrad',tip:`Wähle eine geschlossene Lauffläche und mindestens ${a.wheel} cm Innendurchmesser.`},
   {step:2,ok:sandComplete(s),title:'Groß genug zum Sandbaden',tip:s.species==='robo'?'Plane im Spiel mindestens 2.000 cm² Sandfläche ein. Du kannst zwei Schalen mit je 25 × 40 cm getrennt aufstellen. Danach darf freiwillig noch mehr Sand dazu.':`Wähle ein Sandbad ab ${a.sand.join(' × ')} cm oder eine Sandzone.`},
-  {step:2,ok:fit,title:'Platz für die Einrichtung',tip:'Größere Dinge brauchen mehrere freie Felder. Für die große Sandzone muss die Reihe frei sein.'},
+  {step:2,ok:fit,title:'Platz für die Einrichtung',tip:'Die Einrichtung darf sich nicht überlappen. Eine große Sandzone braucht die ganze Breite.'},
   {step:3,ok:s.purchasedBedding,title:'Einstreu bestellt',tip:'Kaufe grabfähige, unparfümierte Einstreu im Laden und schließe die Bestellung ab.'},
   {step:3,ok:s.depth>=a.depth&&s.height-s.depth>=15,title:'Grabfähige Einstreu',tip:`Mindestens ${a.depth} cm tief im zusammenhängenden Buddelbereich. Lass Platz nach oben und halte Rad und Sandzone frei.`},
   {step:3,kind:'spread',ok:s.bedding,title:'Einstreu ist verteilt',tip:'Tippe auf „Einstreu verteilen“. Schau, wie der Boden sich füllt und die Stützen darunter verschwinden.'}
@@ -255,11 +298,12 @@ function place(s,item,i){
  const occupied=layout(s).cells;
  if(area.some(k=>occupied[k]&&occupied[k].item!==item))return false;
  const next=[...s.slots]; if(old>=0)next[old]=null;next[anchor]=item;
- const trial={...s,slots:next};
+ const trial={...s,slots:next,free:{...s.free}};delete trial.free[item];
  // A resize can invalidate multiple old placements. Allow one repair at a time.
  const nextCells=layout(trial);
+ if(Object.keys(trial.free).length&&!nextCells.ok)return false;
  if(!nextCells.cells[anchor]||nextCells.cells[anchor].item!==item)return false;
- s.slots=next; if(item==='water')s.waterOnHouse=false;s.bedding=false;return true;
+ s.slots=next;s.free=trial.free; if(item==='water')s.waterOnHouse=false;s.bedding=false;return true;
 }
-return {species,furniture,positions,heavy,initial,applyPreset,safe,checks,place,prepared,spread,layout,footprint,onRoof,remove,support,offers,products,sandOptions,needs,owned,bought,offered,addToCart,removeFromCart,orderCart,shoppingList,itemSize,sandArea};
+return {species,furniture,supplies,placed,rects,freeRect,moveFree,positions,heavy,initial,applyPreset,safe,checks,place,prepared,spread,layout,footprint,onRoof,remove,support,offers,products,sandOptions,needs,owned,bought,offered,addToCart,removeFromCart,orderCart,shoppingList,itemSize,sandArea};
 });

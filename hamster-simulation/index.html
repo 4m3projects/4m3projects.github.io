@@ -13,8 +13,8 @@
 <meta property="og:image" content="https://4m3projects.github.io/bilder/teilen/hamster-simulation.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="Hamsterheim 4M3: ein Hamster neben einem eingerichteten Gehege">
-<link rel="stylesheet" href="style.css?v=12">
-<script defer src="shared/saved-games.js?v=7"></script><script defer src="model.js?v=7"></script><script defer src="habitat.js?v=14"></script><script defer src="app.js?v=12"></script>
+<link rel="stylesheet" href="style.css?v=13">
+<script defer src="shared/saved-games.js?v=7"></script><script defer src="model.js?v=8"></script><script defer src="habitat.js?v=15"></script><script defer src="product-preview.js?v=1"></script><script defer src="app.js?v=13"></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -49,6 +49,7 @@
 <main id="main">
  <section class="intro"><div class="eyebrow"><span class="badge">BETA</span> EINZELSPIELER · KAPITEL 1</div><h1>Hamsterheim 4M3</h1><p>Richte ein Zuhause ein, bevor dein Hamster einzieht.</p></section>
  <div class="steps" aria-label="Kapitelabschnitte"><button data-step="0">1 <span>Hamster</span></button><button data-step="1">2 <span>Einkauf</span></button><button data-step="2">3 <span>Einrichten</span></button><button data-step="3">4 <span>Einstreuen</span></button></div>
+ <nav class="setup-nav" id="setup-nav" aria-label="Bereiche zum Einrichten" hidden><button type="button" id="setup-home">Gehege</button><button type="button" id="setup-cabinet">Hamsterschrank</button><button type="button" id="setup-shop">Laden</button><button type="button" id="setup-cart">Warenkorb (0)</button></nav>
  <div class="workspace">
   <section class="preview card" aria-labelledby="plan-title">
    <div class="card-head"><div><p class="eyebrow">DEIN BAUPLAN</p><h2 id="plan-title">Gehege</h2></div><div class="views" aria-label="Ansicht"><button data-view="2d">2D</button><button data-view="3d">3D</button><select id="side-view" aria-label="Seitenansicht"><option value="">Seite …</option><option value="front">Vorne</option><option value="back">Hinten</option><option value="left">Links</option><option value="right">Rechts</option></select></div></div>
