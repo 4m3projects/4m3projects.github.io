@@ -191,8 +191,8 @@ function createEagleFlight(){
   const u=clamp((t-b.start)/4.3,0,1),v=1-u;
   const a=b.from,z=orbit(h,b.goal);
   // Start kurz in Flugrichtung, dann seitlich steigen und tangential einkreisen.
-  const c={s:a.s+8,lane:a.lane+(b.side*3.1),y:a.y+7.4};
-  const d={s:z.s+Math.sin(b.goal)*10,lane:z.lane-Math.cos(b.goal)*9,y:z.y+1.4};
+  const c={s:a.s+20,lane:a.lane+b.side*2.1,y:a.y+4.4};
+  const d={s:z.s+Math.sin(b.goal)*10,lane:z.lane-Math.cos(b.goal)*9,y:z.y+3.0};
   const q=(k)=>v*v*v*a[k]+3*v*v*u*c[k]+3*v*u*u*d[k]+u*u*u*z[k];
   const slope=k=>v*v*(c[k]-a[k])+2*v*u*(d[k]-c[k])+u*u*(z[k]-d[k]);
   if(u===1){b.phase='orbit';b.bias=b.goal-t*rate;return z;}
