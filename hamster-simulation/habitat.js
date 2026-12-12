@@ -12,6 +12,7 @@ let waypoints=[], furnishing=[], renderedFittings=[], route=[], afterRoute=null,
 const box3d=document.querySelector('#habitat-3d');
 let real3d=null, loading3d=null, real3dFailed=false;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const inset=(o,x,y=x)=>[[o.left+x,o.back+y],[o.right-x,o.back+y],[o.right-x,o.front-y],[o.left+x,o.front-y]];
 function geometry(){
  const L=state.length,W=state.width,z=state.depth;
  return state.slots.flatMap((id,i)=>{
@@ -72,9 +73,18 @@ function display(){
  const fittings=geometry();furnishing=fittings;
  house=fittings.find(o=>o.id==='house');
  const fit=state.slots.some(Boolean);
- const entrance=house?{x:house.x,y:Math.min(W-1,house.front-.9)}:null;
+ const entrance=house?hatch(house):null;
  if(!location){
-  location={x:L*.14,y:W-1.6,z:Z};
+  const preferred={x:L*.14,y:W-1.6,z:Z};
+  location=preferred;
+  if(blocked(preferred.x,preferred.y)){
+   let nearest=Infinity;
+   for(const candidate of grid().cells){
+    if(blocked(candidate.x,candidate.y))continue;
+    const dist=(candidate.x-preferred.x)**2+(candidate.y-preferred.y)**2;
+    if(dist<nearest){nearest=dist;location=candidate;}
+   }
+  }
   waypoints=[{x:L*.15,y:W*.77},{x:L*.72,y:W*.8},{x:L*.81,y:W*.26},{x:L*.32,y:W*.33}];
   // Zwischendurch läuft der Hamster ins Laufrad und wälzt sich im Sand.
   const visits=fittings.filter(o=>o.id==='wheel'||o.id.startsWith('sand')).map(o=>({act:o.id}));
@@ -82,36 +92,56 @@ function display(){
   if(entrance)waypoints.push({...entrance,door:true});
  }
  let petLayer=null;
+ const bowl=(g,x,y,z)=>{
+  if(!flat)g.append(cx(x,y,z+.25,2.85,1.35,'#47736d'));
+  g.append(cx(x,y,z+(flat?0:.65),2.85,flat?2.55:1.55,'#c7e9dd',{stroke:'#376961','stroke-width':.42}),
+    cx(x,y,z+(flat?0:.65),2.15,flat?1.83:1.10,'#78bcc4'));
+ };
  const art=(o)=>{
-  const {id,x,y,w,d,left,right,back,front,h}=o;
-  const g=node('g',{'data-furniture':id,'data-depth':project(x,y)[1]});const shape=[[left,back],[right,back],[right,front],[left,front]];
+  const {id,x,y,w,d,left,back,front}=o;
+  const g=node('g',{'data-furniture':id,'data-depth':project(x,y)[1]});
   if(id==='house'){
-   const [l,r]=[left+1,right-1], t=back+.8,b=front-.65;
-   const roof=[[l,t],[r,t],[r,b],[l,b]];
-   if(!flat){
-    g.append(face([r,t],[r,b],Z,Z+h,'#8e5939'),face([l,b],[r,b],Z,Z+h,'url(#h-wood)'));
+   const roof=inset(o,.6),top=Z+(flat?0:.22), rim=hatch(o);
+   g.setAttribute('data-placement','buried');
+   g.append(poly(p(roof,top),'url(#h-wood)',{stroke:'#8f5e3b','stroke-width':.68}));
+   for(let j=1;j<5;j++)g.append(line([left+j*w/5,back+.8,top],[left+j*w/5,front-.8,top],'#805237',.36,.62));
+   g.append(cx(rim.x,rim.y,top,3.55,flat?3.15:2.08,'#40281e',{stroke:'#f1c48a','stroke-width':.80,'data-house-entrance':'top'}));
+   if(state.waterOnHouse){
+    const deck=node('g',{'data-roof-bowl':''});
+    bowl(deck,o.right-4,back+3.8,top);g.append(deck);
    }
-   g.append(poly(p(roof,Z+(flat?0:h)),'url(#h-wood)',{stroke:'#8f5e3b','stroke-width':.62}));
-   for(let j=1;j<5;j++)g.append(line([l+(r-l)*j/5,t,Z+(flat?0:h)],[l+(r-l)*j/5,b,Z+(flat?0:h)],'#805237',.4,.70));
-   g.append(cx(x,front-1,Z+(flat?0:.8),3.7,flat?2.45:1.75,'#40281e',{stroke:'#6f462d','stroke-width':.75,'data-house-entrance':''}));
-   if(state.waterOnHouse)g.append(cx(r-3,t+3,Z+(flat?0:h),3,flat?2.65:1.8,'#426d69',{stroke:'#e8fbeb','stroke-width':.85}),cx(r-3,t+3,Z+(flat?0:h),1.95,flat?1.63:1.07,'#8dd0d1'));
   }else if(id.startsWith('sand')||id==='digbox'){
-   const fill=id==='digbox'?'#d18b53':'url(#h-sand)';
-   if(!flat)g.append(face([left,front],[right,front],Z,Z+h,'#a57d56',{stroke:'#805f43','stroke-width':.55}));
-   g.append(poly(p(shape,Z+(flat?0:h)),fill,{stroke:'#916744','stroke-width':.85,'stroke-linejoin':'round'}));
-   for(let j=0;j<20;j++){const u=(j*7%21+1)/22,v=(j*13%19+1)/20;g.append(cx(left+u*w,back+v*d,Z+(flat?0:h),id==='digbox'?.66:.43,.32,j%2?'#fff5ce':'#a87944',{opacity:.7}));}
+   const dig=id==='digbox', fill=dig?'#ce935a':'url(#h-sand)';
+   const lip=Z+(flat?0:.32),floor=Z-(flat?0:dig?.85:.55);
+   const outer=inset(o,.15),inner=inset(o,.95);
+   g.setAttribute('data-placement','inset');
+   g.append(poly(p(outer,lip),dig?'#a56b43':'#987250',{stroke:'#76583e','stroke-width':.58,'stroke-linejoin':'round'}),
+     poly(p(inner,floor),fill,{stroke:'#815e42','stroke-width':.32,'stroke-linejoin':'round'}));
+   for(let j=0;j<20;j++){const u=(j*7%21+2)/24,v=(j*13%19+2)/22;g.append(cx(left+u*w,back+v*d,floor,dig?.66:.43,.32,j%2?'#fff5ce':'#a87944',{opacity:.7}));}
+   g.append(line([...outer[3],lip],[...outer[2],lip],dig?'#b9865a':'#d4b28a',.75));
+  }else if(id==='cork'){
+   g.setAttribute('data-placement','buried');
+   g.append(cx(x,y,Z,Math.min(w*.38,5.6),Math.min(d*(flat?.32:.23),4.3),'#98613c',{stroke:'#704931','stroke-width':.8}),
+     cx(x,y,Z,Math.min(w*.28,4.0),Math.min(d*(flat?.23:.16),3.2),'#473125'));
+  }else if(id==='water'){
+   g.setAttribute('data-placement','surface');bowl(g,x,y,Z);
+  }else if(id==='ceramic'||id==='slate'){
+   g.setAttribute('data-placement','inset');
+   g.append(poly(p(inset(o,.55),Z+.08),id==='slate'?'#777782':'#b8c2ad',{stroke:'#6f7169','stroke-width':.55,'stroke-linejoin':'round'}));
   }else{
    const [px,py]=project(x,y,Z);
    const idSym=H.furniture[id].icon;
-   const k=id==='wheel'?Math.min(w,30):Math.min(w,22);
-   const tall=id==='wheel'?k*.9:k*.63;
-   g.append(cx(x,y,Z,k*.46,k*(flat?.27:.15),'#70523b',{opacity:.30}));
-   g.append(node('use',{href:'#'+idSym,x:px-k/2,y:py-tall*(flat?.59:.88),width:k,height:tall}));
+   const k=id==='wheel'?Math.min(w,30):Math.min(w,18);
+   const tall=id==='wheel'?k*.9:k*.43;
+   g.setAttribute('data-placement','surface');
+   g.append(cx(x,y,Z,k*.46,k*(flat?.27:.15),'#70523b',{opacity:.25}));
+   g.append(node('use',{href:'#'+idSym,x:px-k/2,y:py-tall*(flat?.59:.84),width:k,height:tall}));
   }
   return g;
  };
- renderedFittings=fit?fittings.sort((a,b)=>project(a.x,a.y)[1]-project(b.x,b.y)[1]).map(o=>art(o)):[];
- svg.append(...renderedFittings);
+ const artLayers=fit?fittings.sort((a,b)=>project(a.x,a.y)[1]-project(b.x,b.y)[1]).map(o=>art(o)):[];
+ renderedFittings=artLayers.filter(o=>o.dataset.placement==='surface'&&o.dataset.furniture!=='water');
+ svg.append(...artLayers.filter(o=>!renderedFittings.includes(o)),...renderedFittings);
  petLayer=node('g',{'aria-hidden':'true','pointer-events':'none','data-pet-layer':''});
  animal=node('g',{id:'habitat-hamster',color:H.species[state.species].color});
  const fur=H.species[state.species].color, attach=(tag,attrs)=>animal.append(node(tag,attrs));
@@ -172,13 +202,19 @@ function change(next,target,ms){
  if(next==='up')say('Dein Hamster kommt aus dem Mehrkammernhaus.','Haus beobachten');
 }
 let phaseDuration=0;
+// Das bündige Hausdach ist begehbar, der Abstieg erfolgt nur an der Dachluke.
+function hatch(o){return {x:o.x,y:o.y+o.d*.23};}
 function blocked(x,y){
- return furnishing.some(o=>!['ceramic','slate','hazel'].includes(o.id)&&x>o.left-.6&&x<o.right+.6&&y>o.back-.55&&y<o.front+.55);
+ return furnishing.some(o=>!['house','ceramic','slate','hazel'].includes(o.id)&&x>o.left-.6&&x<o.right+.6&&y>o.back-.55&&y<o.front+.55);
 }
 // Route along openings between furnishings; the last short step is into the doorway.
-function walk(target,after='wait'){
+function grid(){
  const step=3.5,nx=Math.ceil((state.length-2)/step)+1,ny=Math.ceil((state.width-2)/step)+1;
  const cells=Array.from({length:nx*ny},(_,i)=>({x:1+(state.length-2)*(i%nx)/(nx-1),y:1+(state.width-2)*Math.floor(i/nx)/(ny-1),z:state.depth}));
+ return {nx,ny,cells};
+}
+function walk(target,after='wait'){
+ const {nx,ny,cells}=grid();
  const pass=cells.map(p=>!blocked(p.x,p.y)),prev=new Int32Array(cells.length).fill(-1);
  const closest=(p,list)=>{
   let min=Infinity,idx=-1;for(const i of list){const d=(cells[i].x-p.x)**2+(cells[i].y-p.y)**2;if(d<min){min=d;idx=i;}}return idx;
@@ -200,8 +236,9 @@ function walk(target,after='wait'){
   let j=i;while(j+1<path.length&&clear(last,path[j+1]))j++;
   if(Math.hypot(path[j].x-last.x,path[j].y-last.y)>.6){route.push(path[j]);last=path[j];}i=j+1;
  }
- if(after!=='wait'||clear(last,target))route.push(target);
- afterRoute=after;
+ const reachable=clear(last,target);
+ if(reachable)route.push(target);
+ afterRoute=reachable?after:'wait';
  advance();
 }
 function advance(){
@@ -218,7 +255,7 @@ function doorTrip(){
  if(phase==='hidden'){change('up',{...location,z:state.depth},800);return;}
  if(phase==='down'||phase==='up')return;
  if(['enter','wheel','sand','leave'].includes(phase)){pendingDoor=true;if(phase==='wheel'||phase==='sand')leave();return;}
- walk({x:house.x,y:Math.min(state.width-1,house.front-.9),z:state.depth},'door');
+ walk({...hatch(house),z:state.depth},'door');
 }
 // Freier Platz direkt neben Laufrad oder Sandbad, möglichst vorn an der Öffnung.
 function entryFor(o){
@@ -267,7 +304,7 @@ const api3d={
 function use3d(){
  if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
  if(real3dFailed||loading3d)return;
- loading3d=import('./3d/gehege3d.min.js?v=1').then(m=>m.start(box3d,api3d)).then(r=>{
+ loading3d=import('./3d/gehege3d.min.js?v=2').then(m=>m.start(box3d,api3d)).then(r=>{
   real3d=r;loading3d=null;if(view==='3d'&&state)use3d();else r.active(false);
  },e=>{real3dFailed=true;loading3d=null;console.warn('3D-Ansicht nicht verfügbar, zeige die gezeichnete Ansicht.',e);});
 }

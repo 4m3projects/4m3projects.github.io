@@ -239,15 +239,22 @@ export function haus({ w = 32, d = 22, hoehe } = {}) {
   g.add(kiste(w - 2 * s, .3, d - 2 * s, material.innen(), 0, 0, 0));
   g.add(kiste(s * .8, h - .2, d * .55, material.innen(), -w * .17, 0, -d * .2));
   g.add(kiste(w * .3, h - .2, s * .8, material.innen(), w * .22, 0, -d * .05));
-  // Abnehmbares Dach aus Brettern
-  const bretter = Math.max(4, Math.round(w / 6));
-  for (let i = 0; i < bretter; i++) {
-    const bw = (w + 1.6) / bretter;
-    const brett = kiste(bw - .15, dach, d + 1.6, material.holz(), -w / 2 - .8 + bw * (i + .5), h, 0);
-    brett.material = i % 2 ? material.holz() : material.holzDunkel();
-    g.add(brett);
+  // Abnehmbares Dach mit echter Öffnung in der vorderen Kammer.
+  const lukeZ = d * .23, lukeR = w >= 30 ? 3.9 : 3.25;
+  const dachform = abgerundet(w + 1.6, d + 1.6, .35);
+  const luke = new THREE.Path();
+  luke.absarc(0, -lukeZ, lukeR, 0, Math.PI * 2, true);
+  dachform.holes.push(luke);
+  const deckel = platte(dachform, dach, material.holz());
+  deckel.position.y = h; g.add(deckel);
+  for (let x = -w / 2 + w / 6; x < w / 2; x += w / 6) {
+    const frei = Math.sqrt(Math.max(0, (lukeR + .35) ** 2 - x ** 2));
+    const abschnitte = frei ? [[-d / 2, lukeZ - frei], [lukeZ + frei, d / 2]] : [[-d / 2, d / 2]];
+    for (const [von, bis] of abschnitte) if (bis > von)
+      g.add(kiste(.12, .035, bis - von, material.holzDunkel(), x, h + dach, (von + bis) / 2));
   }
-  g.userData = { art: 'haus', tuer: new THREE.Vector3(0, 0, d / 2), hoehe: h + dach, dachFlaeche: h + dach };
+  g.userData = { art: 'haus', tuer: new THREE.Vector3(0, 0, d / 2), hoehe: h + dach,
+    dachFlaeche: h + dach, oberflaeche: h + dach, luke: new THREE.Vector3(0, h + dach, lukeZ) };
   return g;
 }
 
