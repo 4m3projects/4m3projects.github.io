@@ -18,6 +18,11 @@ const log=(at,left,right)=>({kind:'log',at,span:1.05,left,right,clear:.49});
 const pond=(at,left,right)=>({kind:'pond',at,span:12,left,right,clear:Infinity});
 const ditch=(at)=>({kind:'ditch',at,span:2.55,left:-width,right:width,clear:.28});
 const crossing=(kind,at,span)=>({kind,at,span,left:-width,right:width,clear:Infinity});
+// Hippos swim across the track. Only their thickness along the course
+// defines the river span. Keep the swimming length and clear water gaps.
+const hippoDepth=1.68, hippoGap=3.64, hippoBank=1.62;
+const hippoOffsets=[0,1,2].map(i=>hippoBank+hippoDepth+i*(2*hippoDepth+hippoGap));
+const hippoSpan=hippoOffsets[2]+hippoDepth+hippoBank;
 const courses=[
  {id:'oval',hazards:[]},
  {id:'logs',hazards:[log(44,-5.1,.55),log(132,-.65,5.1),log(218,-5.1,1.35),log(319,-1.15,5.1)]},
@@ -31,7 +36,7 @@ const courses=[
  {id:'acacia',biome:'savanna',open:true,hazards:[]},
  {id:'waterhole',biome:'savanna',open:true,hazards:[pond(88,-8,1.3),pond(192,-1.25,8),pond(294,-8,1.3)]},
  {id:'crocford',biome:'savanna',open:true,feature:'crocford',hazards:[crossing('crocford',151,4.35)]},
- {id:'hippoislands',biome:'savanna',open:true,feature:'hippoislands',hazards:[crossing('hippoislands',198,25.4)]}
+ {id:'hippoislands',biome:'savanna',open:true,feature:'hippoislands',hazards:[crossing('hippoislands',198,hippoSpan)]}
 ].map((c,i)=>Object.freeze({...c,level:i+1,hazards:Object.freeze(c.hazards.map(Object.freeze))}));
 Object.freeze(courses);
 const course=id=>courses.find(c=>c.id===id)||courses[0];
@@ -220,7 +225,7 @@ function ferryPose(h,time){
  const position=t<1.6?0:t<3.75?ease((t-1.6)/2.15):t<4.65?1:1-ease((t-4.65)/2.35);
  return {...boardPose(lerp(h.at+1.65,h.end-1.65,position),0,true),docked:t<=1.46,arrived:t>=3.75&&t<4.65};
 }
-const raftOffsets=[3.45,11.4,19.35],hippoOffsets=[4.1,12.7,21.3];
+const raftOffsets=[3.45,11.4,19.35];
 const deckCount=h=>h?.kind==='rafts'?raftOffsets.length:h?.kind==='hippoislands'?hippoOffsets.length:h?.kind==='ferry'?1:0;
 const crossingVisual=id=>id==='rafts'||id==='hippoislands'||id==='crocford';
 const fordJumpTime=.72;
@@ -243,8 +248,8 @@ function hippoPose(h,time,i){
  const heading=1.94*direction;
  const stroke=time*3.1+i*1.63, lift=.5+.5*Math.sin(stroke);
  return {s:h.at+hippoOffsets[i],lane:2.72*Math.sin(f),y:.33+.125*lift,
-  halfDepth:2.48,halfWidth:2.28,index:i,lift,direction,heading,
-  headLane:2.08*Math.sin(heading),headDepth:.54+1.48*Math.cos(heading),
+  halfDepth:hippoDepth,halfWidth:2.28,index:i,lift,direction,heading,
+  headLane:2.08*Math.sin(heading),headDepth:hippoDepth*(.21+.62*Math.cos(heading)),
   dip:.39*(1-direction*direction),step:stroke/(2*Math.PI)%1};
 }
 function nearestDeck(h,s){

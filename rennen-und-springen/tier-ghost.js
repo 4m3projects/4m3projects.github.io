@@ -10,7 +10,7 @@
  const bytes=7,maxSamples=2301,basePeriod=100,maxPeriod=3200,maxTime=7200;
  const finite=Number.isFinite,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),q=(n,f,hi)=>clamp(Math.round(n*f),0,hi);
  function validLaps(laps){return Number.isInteger(laps)&&laps>=1&&laps<=5;}
- function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v4':id==='hippoislands'?':v2':'')+':'+laps);}
+ function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v4':id==='hippoislands'?':v3':'')+':'+laps);}
  const firstRescue=Math.round(R.jumpDuration*200)+1,firstBoard=238,steps=firstBoard-firstRescue-1,boardSteps=255-firstBoard;
  const decodePhase=(code,first,last,duration)=>code<first||code>last?null:Math.min((code-first)/(last-first)*duration,duration-1e-4);
  function interpolatePhase(a,b,t,ta,tb,f,duration){

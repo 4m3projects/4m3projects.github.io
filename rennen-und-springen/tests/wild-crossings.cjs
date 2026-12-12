@@ -43,9 +43,13 @@ assert(a.recoveryTime==null);
 const h=R.featureAt('hippoislands',0);
 const b=waitAt('hippoislands',4.6);
 assert.equal(R.deckCount(h),3);
+assert(Math.abs(h.span-20.6)<1e-6);
 for(let index=0;index<3;index++){
  const first=R.raftPose(h,0,index);
- assert(first.halfWidth>1.55&&first.halfDepth>2.06);
+ assert.equal(first.halfWidth,2.28); // Same lateral timing window.
+ assert(first.halfDepth<.8*first.halfWidth);
+ const previousEdge=index?R.raftPose(h,0,index-1).s+first.halfDepth:h.at;
+ assert(Math.abs(first.s-first.halfDepth-previousEdge-(index?3.64:1.62))<1e-6);
  assert(first.s-first.halfDepth>h.at&&first.s+first.halfDepth<h.end);
  let min=0,max=0,previous=first;
  for(let t=dt;t<7.2;t+=dt){

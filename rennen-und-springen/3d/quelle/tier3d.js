@@ -205,13 +205,13 @@ export async function create(canvas) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       // Abgeflachter Rücken, rund auslaufende Flanken und eine schmalere Hüfte.
       const contour = n => Math.sign(n)*Math.abs(n)**.75;
-      p.setXYZ(i, w*contour(x)*(1 - .09*z*z + .055*z), -.96 + .96*(y > 0 ? Math.min(1, 1.36*y**.54) : y), d*contour(z));
+      p.setXYZ(i, w*contour(x)*(1 - .075*z*z), -.96 + .96*(y > 0 ? Math.min(1, 1.36*y**.54) : y), d*contour(z)*(1 - .14*x*x));
     }
     barrel.computeVertexNormals();
     part(body, back, 0, 0, 0, 1, 1, 1, barrel);
     for (const k of [-1, 1]) {
-      part(body, skin, k*.82, -.55, 1.02, .59, .54, .74);
-      part(body, skin, k*.66, -.585, -.92, .57, .54, .83);
+      part(body, skin, k*.82, -.55, .41*d, .59, .54, .30*d);
+      part(body, skin, k*.66, -.585, -.37*d, .57, .54, .33*d);
     }
     // Kopf seitlich über der Wasserlinie. Die Mitte bleibt zum Landen frei.
     const head = new THREE.Group(); body.add(head);
@@ -235,7 +235,7 @@ export async function create(canvas) {
       head.rotation.y = -t.heading;
       head.rotation.x = .06 * Math.sin(TAU*t.step);
       wake.position.set(.56*t.direction, waterY + .017 - t.y, 0);
-      wake.scale.set(w + .3 + t.step*.88, d + .27 + t.step*.81, 1);
+      wake.scale.set(w + .3 + t.step*.88, d + .18 + t.step*.62, 1);
       wake.material.opacity = (.27 + .44*Math.abs(t.direction)) * Math.sin(Math.PI*t.step);
     };
   }

@@ -7,7 +7,7 @@ const RaceRules=root.TierRace??require('./tier-rules.js');
 const animals=new Set(RaceRules.animals);
 const animal=v=>animals.has(v)?v:'fox';
 const rules=v=>{
- if(Array.isArray(v)&&v.length===3&&v[0]===5&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=5&&v[2]==='hippoislands')return [5,v[1],'hippoislands'];
+ if(Array.isArray(v)&&v.length===3&&v[0]===6&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=5&&v[2]==='hippoislands')return [6,v[1],'hippoislands'];
  if(Array.isArray(v)&&v.length===3&&v[0]===4&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=5&&v[2]==='rafts')return [4,v[1],'rafts'];
  if(Array.isArray(v)&&v.length===3&&v[0]===3&&Number.isInteger(v[1])&&v[1]>=1&&v[1]<=5){
   const c=RaceRules.course(v[2]);
@@ -18,7 +18,7 @@ const rules=v=>{
  const c=RaceRules.course(v[2]);
  return v.length===3&&c&&c.id===v[2]&&!['oval','rafts','hippoislands'].includes(c.id)&&(!c.open||v[1]===1)?[1,v[1],c.id]:null;
 };
-const roomRules=(laps,id)=>id==='hippoislands'?[5,laps,id]:id==='rafts'?[4,laps,id]:laps>1&&RaceRules.course(id).open?[3,laps,id]:id&&id!=='oval'?[1,laps,id]:[1,laps];
+const roomRules=(laps,id)=>id==='hippoislands'?[6,laps,id]:id==='rafts'?[4,laps,id]:laps>1&&RaceRules.course(id).open?[3,laps,id]:id&&id!=='oval'?[1,laps,id]:[1,laps];
 const onCourse=(a,n,id)=>id==='oval'?a.length===n:a.length===n+1&&a[n]===id;
 const withCourse=(a,id)=>id==='oval'?a:[...a,id];
 const codec=()=>root.Game4M3Invite?.create({prefix:'tier-online',rules});

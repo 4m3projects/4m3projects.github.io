@@ -776,9 +776,9 @@ function hippoArt(deck){
  const progress=(deck.step||0);
  if(lift>.03)for(let j=0;j<3;j++){
   const k=(progress+j*.21)%1,width=w+.18+k*.70;
-  wakePoly(s,lane-.56*deck.direction,d+.24+k*.65,width,j%2?'#aecdc276':'#b6d1c674');
+  wakePoly(s,lane-.56*deck.direction,d+.18+k*.56,width,j%2?'#aecdc276':'#b6d1c674');
  }
- const shape=scale=>[[-.74,-.99],[-1,-.60],[-1,.35],[-.66,.86],[.66,.86],[1,.35],[1,-.60],[.74,-.99]].map(([x,z])=>[x*w*scale,z*d*scale]);
+ const shape=scale=>[[-.56,-.92],[-.88,-.66],[-1,0],[-.88,.66],[-.56,.92],[.56,.92],[.88,.66],[1,0],[.88,-.66],[.56,-.92],[0,-1]].map(([x,z])=>[x*w*scale,z*d*scale]);
  const shell=shape(1),back=shape(.96);
  poly(shell.map(([x,z])=>at(x,z,.075)),'#58535c');
  for(let i=0;i<shell.length;i++){
@@ -786,7 +786,7 @@ function hippoArt(deck){
   poly([at(a,b,.075),at(c,d,.075),at(e,f,y),at(g,h,y)],i%2?'#756c75':'#837681');
  }
  poly(back.map(([x,z])=>at(x,z,y)),'#a394a0');
- poly([[-.65,-1.30],[.65,-1.30],[.73,.62],[-.55,.91]].map(([x,z])=>at(x,z,y+.014)),'#b3a5ab');
+ poly([[-.95,-.51*d],[.95,-.51*d],[1.02,.29*d],[-.84,.46*d]].map(([x,z])=>at(x,z,y+.014)),'#b3a5ab');
  // Rounded muzzle, two ears and eyes at the water's edge; dark nostrils remain visible.
  const headY=y-.03-.075*lift-deck.dip;
  const sn=Math.sin(deck.heading),cs=Math.cos(deck.heading);
@@ -800,7 +800,7 @@ function hippoArt(deck){
  }
  for(const side of [-1,1]){
   const swing=.12*Math.sin(deck.step*TAU);
-  line(at(side*(w+.2),-.78+swing,.042),at(side*(w+.62),-.95+swing,.042),'#c3ddd99a',1.25);
+  line(at(side*(w+.2),-.32*d+swing,.042),at(side*(w+.62),-.38*d+swing,.042),'#c3ddd99a',1.25);
  }
 }
 function waterLanding(h,g){

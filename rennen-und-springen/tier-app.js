@@ -91,7 +91,7 @@ let unlocked=Math.min(R.courses.length,Math.max(1,Math.trunc(Number(read('unlock
 let chosen=read('course','oval');
 if(R.course(chosen).level>unlocked||!R.courses.some(c=>c.id===chosen))chosen='oval';
 let chosenLaps=R.lapCount(read('laps',1),'oval'),unlockedNow=null,animalUnlockedNow=[];
-const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v4':id==='hippoislands'?':v2':'')+':'+laps;
+const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v4':id==='hippoislands'?':v3':'')+':'+laps;
 const titleOf=id=>copy[lang][R.course(id).id][0];
 const G=window.TierGhost,variant=$('variant');
 function storage(){try{return window.localStorage;}catch{return null;}}
@@ -695,7 +695,7 @@ function start3d(){
  if(loading3d||offline||simpleGraphics||autoSimple||noWebGL)return;
  const box=$('scene3d');if(!box)return;
  box.hidden=false;box.style.opacity=0;
- loading3d=import('./3d/tier3d.min.js?v=9').then(m=>m.create(box)).then(d=>{
+ loading3d=import('./3d/tier3d.min.js?v=10').then(m=>m.create(box)).then(d=>{
   draw3d=d;
   d.onReady=()=>{d.ready=true;box.style.opacity='';setGraphics();showPreview();};
   setGraphics();
