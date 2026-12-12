@@ -304,7 +304,7 @@ const api3d={
 function use3d(){
  if(real3d){svg.toggleAttribute('hidden',true);box3d.hidden=false;real3d.active(true);if(state&&real3d.state!==state)real3d.build(state,geometry());return;}
  if(real3dFailed||loading3d)return;
- loading3d=import('./3d/gehege3d.min.js?v=2').then(m=>m.start(box3d,api3d)).then(r=>{
+ loading3d=import('./3d/gehege3d.min.js?v=3').then(m=>m.start(box3d,api3d)).then(r=>{
   real3d=r;loading3d=null;if(view==='3d'&&state)use3d();else r.active(false);
  },e=>{real3dFailed=true;loading3d=null;console.warn('3D-Ansicht nicht verfügbar, zeige die gezeichnete Ansicht.',e);});
 }

@@ -9,6 +9,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clone as klonSkelett } from 'three/addons/utils/SkeletonUtils.js';
 import { einrichtung, material, textur } from './objekte.js';
+import { sandPose, sandGelenke, sandZurueck, sandAnwenden } from './sandbad.js';
 
 const basis = new URL('./', import.meta.url);
 // Körperlänge von der Nase bis zum Schwanz in cm
@@ -69,7 +70,7 @@ export async function start(container, habitat) {
   controls.rotateSpeed = .7;
 
   let welt = null, figur = null, frame = 0, letzte = 0, drehung = null;
-  const uhr = { t: 0 };
+  const reduzierteBewegung = matchMedia('(prefers-reduced-motion: reduce)');
 
   function groesse() {
     const w = container.clientWidth || 1, h = container.clientHeight || 1;
@@ -252,7 +253,7 @@ export async function start(container, habitat) {
     const mixer = new THREE.AnimationMixer(modellKopie);
     const clips = Object.fromEntries(gltf.animations.map(c => [c.name, mixer.clipAction(c)]));
     clips.Springen.setLoop(THREE.LoopOnce); clips.Springen.clampWhenFinished = true;
-    return { halter, rolle, mixer, clips, massstab, aktuell: null, blick: 0, pos: null, phase: null, warten: 'Idle', zufall: 1 };
+    return { halter, rolle, mixer, clips, massstab, gelenke:sandGelenke(modellKopie), sandAktiv:false, aktuell: null, blick: 0, pos: null, phase: null, warten: 'Idle', zufall: 1 };
   }
   function spiele(h, name, tempo = 1) {
     const neu = h.clips[name];
@@ -271,7 +272,7 @@ export async function start(container, habitat) {
     if (!h || !welt || !z || !z.location) return;
     const { X, Z, T } = welt;
     const ort = z.location;
-    let x = X(ort.x), y = welt.boden(ort.x, ort.y), zz = Z(ort.y), sichtbar = true, rolle = 0;
+    let x = X(ort.x), y = welt.boden(ort.x, ort.y), zz = Z(ort.y), sichtbar = true, pose = null;
     if (z.phase !== h.phase) {
       h.phase = z.phase;
       if (z.phase === 'wait') { h.zufall = (h.zufall * 9301 + 49297) % 233280; const r = h.zufall / 233280; h.warten = r < .55 ? 'Idle' : r < .8 ? 'MaennchenIdle' : 'Putzen'; }
@@ -292,9 +293,18 @@ export async function start(container, habitat) {
     } else if (ziel && (z.phase === 'wheel' || z.phase === 'sand')) {
       const b = innen(); x = b.x; y = b.y; zz = b.z;
       if (z.phase === 'sand') {
-        const huelle = Math.sin(Math.min(1, z.k) * Math.PI);
-        rolle = Math.sin(uhr.t * 6) * 1.2 * huelle;
-        y += Math.abs(Math.sin(rolle)) * h.massstab * .18;
+        pose = sandPose(z.k);
+        if(reduzierteBewegung.matches){
+          pose.rolle *= .35; pose.seitlich *= .40; pose.pfoten *= .60;
+        }
+        const { w,d }=ziel.userData.feld;
+        const maxX=Math.max(0,(w-LAENGE[welt.state.species])*.38),maxZ=Math.max(0,(d-LAENGE[welt.state.species])*.38);
+        const breite=pose.seitlich*h.massstab*.25;
+        x+=THREE.MathUtils.clamp(Math.cos(h.blick)*breite,-maxX,maxX);
+        zz+=THREE.MathUtils.clamp(-Math.sin(h.blick)*breite,-maxZ,maxZ);
+        // Um Körpermitte statt um die Pfoten rollen, knapp über der Sandfläche.
+        y-=h.massstab*.09*pose.beugen;
+
       }
     } else if (['down', 'up', 'hidden'].includes(z.phase)) {
       const haus = welt.ding('house');
@@ -312,12 +322,14 @@ export async function start(container, habitat) {
     const tempo = dt > 0 ? weg / dt : 0;
     let blickZiel = h.blick;
     if (z.phase === 'wheel') blickZiel = Math.PI / 2;
-    else if (weg > .02) blickZiel = Math.atan2(dx, dz);
+    else if (!pose && weg > .02) blickZiel = Math.atan2(dx, dz);
     let dw = blickZiel - h.blick; dw = Math.atan2(Math.sin(dw), Math.cos(dw));
     h.blick += dw * Math.min(1, dt * 10);
     h.halter.position.set(x, lerp(vorher.y, y, Math.min(1, dt * 14)), zz);
     h.halter.rotation.y = h.blick;
-    h.rolle.rotation.z = rolle;
+    h.rolle.rotation.z = pose?.rolle??0;
+    const mitte=h.massstab*.275, winkel=h.rolle.rotation.z;
+    h.rolle.position.set(Math.sin(winkel)*mitte,(1-Math.cos(winkel))*mitte,0);
     h.halter.visible = sichtbar;
     h.pos = h.halter.position.clone();
     // Animation passend zur Phase
@@ -331,12 +343,15 @@ export async function start(container, habitat) {
       ziel?.userData.drehen?.(renn * 1.5 * dt);
     } else if (z.phase === 'sand') spiele(h, 'Idle', 1.4);
     else spiele(h, z.phase === 'wait' ? h.warten : 'Idle');
+    if(h.sandAktiv)sandZurueck(h.gelenke);
     h.mixer.update(dt);
+    if(pose)sandAnwenden(h.gelenke,pose);
+    h.sandAktiv=Boolean(pose);
   }
 
   function schleife(t) {
     frame = requestAnimationFrame(schleife);
-    const dt = letzte ? Math.min(.1, (t - letzte) / 1000) : 0; letzte = t; uhr.t += dt;
+    const dt = letzte ? Math.min(.1, (t - letzte) / 1000) : 0; letzte = t;
     if (drehung) {
       const k = Math.min(1, (t - drehung.start) / 450), winkel = drehung.winkel * (glatt(k) - drehung.bisher);
       drehung.bisher = glatt(k);
