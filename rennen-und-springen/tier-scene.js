@@ -198,12 +198,13 @@ const savannaTrees=[savannaTree(false,0),savannaTree(false,1),savannaTree(true,0
 const savannaProps=new Map();
 function makeSavannaProps(id,lap){
  const key=id+':'+lap;if(savannaProps.has(key))return savannaProps.get(key);
- const props=[]; let state=10891+lap*17+(id==='waterhole'?197:0);
+ const props=[]; let state=10891+lap*17+({waterhole:197,crocford:327,hippoislands:475}[id]||0);
  const coin=()=>((state=(1664525*state+1013904223)>>>0)/4294967296);
  for(let local=1;local<R.total+24;local+=3.1){
   const s=local+lap*R.total;
   for(const side of [-1,1]){
-   const waterside=id==='waterhole'&&[[88,-1],[192,1],[294,-1]].some(([at,bank])=>side===bank&&local>at-13&&local<at+20);
+   const banks=id==='waterhole'?[[88,-1],[192,1],[294,-1]]:id==='crocford'?[[151,-1],[153,1]]:id==='hippoislands'?[[198,-1],[210,1]]:[];
+   const waterside=banks.some(([at,bank])=>side===bank&&local>at-13&&local<at+20);
    if(coin()<(waterside?.58:.27)){
     const pos=R.track(s,side*(8.4+coin()*14),id);
     props.push({...pos,kind:'savtree',art:waterside&&coin()<.70?2:Math.floor(coin()*2),h:4.7+coin()*4.6});
@@ -288,7 +289,12 @@ const animals=Object.freeze({
  deer:{fur:'deer',chest:'cream',feet:'hoof',gait:'spring',tail:'flag',size:[.98,1.42,1.13],head:[.75,.93,.92],ear:'deer'},
  boar:{fur:'boar',chest:'boar',feet:'hoof',gait:'canter',tail:'curltip',size:[1.24,.91,1.10],head:[1.10,1.05,1.08],ear:'boar'},
  springhare:{fur:'spring',chest:'cream',feet:'spring',gait:'hop',tail:'counterweight',size:[.79,1.03,.86],head:[.76,.86,.81],ear:'long'},
- warthog:{fur:'wart',chest:'wart',feet:'hoof',gait:'canter',tail:'flagstaff',size:[1.35,.96,1.24],head:[1.27,1.13,1.30],ear:'boar'}
+ warthog:{fur:'wart',chest:'wart',feet:'hoof',gait:'canter',tail:'flagstaff',size:[1.35,.96,1.24],head:[1.27,1.13,1.30],ear:'boar'},
+ jackal:{fur:'jackal',chest:'cream',feet:'hoof',gait:'gallop',tail:'jackal',size:[.93,1.08,1.10],head:[.85,.96,1.05],ear:'jackal'},
+ zebra:{fur:'zebra',chest:'zebra',feet:'hoof',gait:'spring',tail:'zebra',size:[1.23,1.50,1.18],head:[.94,.98,1.16],ear:'deer'},
+ leopard:{fur:'leopard',chest:'cream',feet:'leopard',gait:'stalk',tail:'leopard',size:[1.23,1.03,1.16],head:[1.03,1,.83],ear:'round'},
+ lion:{fur:'lion',chest:'cream',feet:'lion',gait:'bound',tail:'lion',size:[1.34,1.12,1.17],head:[1.18,1.07,.84],ear:'round'},
+ lioness:{fur:'lion',chest:'cream',feet:'lion',gait:'bound',tail:'lion',size:[1.24,1.10,1.14],head:[1.04,1.04,.81],ear:'round'}
 });
 Object.assign(shades,{
  hare:['#644535','#89624b','#a67f60','#cba57b'],cream:['#907554','#bd9d71','#e8c99a','#ffebc1'],
@@ -296,6 +302,9 @@ Object.assign(shades,{
  wild:['#565047','#807260','#a49678','#bdb192'],stripe:['#302a25','#3b352b','#4d4437','#695d4b'],
  pink:['#694149','#a86a75','#ca8b93','#e4a7aa'],
  deer:['#70462d','#a3764b','#bb8d58','#dbab6c'],hoof:['#251e1a','#39312a','#52443a','#6a5747'],
+ jackal:['#635744','#86765c','#b09b76','#c9b394'],zebra:['#928e83','#c3bcab','#e5decb','#fff5dc'],
+ leopard:['#936029','#bd8641','#dda74e','#f3c86b'],lion:['#805435','#a7754a','#c19762','#d7ad75'],
+ mane:['#412b22','#60432b','#805733','#a47549'],
  spring:['#674731','#8a603e','#b58450','#d1a26d'],wart:['#454047','#706467','#928287','#b3a0a0'],
  boar:['#372c25','#514133','#6d5440','#8c7257'],snout:['#5c4440','#815e55','#ad8374','#c59b89']
 });
@@ -335,21 +344,38 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
    const a=vs[i],b=vs[j],c=vs[k],d=vs[l];if(!a||!b||!c||!d)continue;
    // The ellipsoid is closed and opaque; its back faces cannot be seen.
    if((c.x-a.x)*(d.y-b.y)-(c.y-a.y)*(d.x-b.x)>=0)continue;
-   const dark=pattern==='ear'||pattern==='bristles'?band===0:pattern==='tabby'&&sector%2===0&&band<3;
+   const dark=pattern==='ear'||pattern==='bristles'?band===0:pattern==='tabby'?sector%2===0&&band<3:
+    pattern==='zebra'?(sector+(band===4?1:0))%2===0:
+    pattern==='jackal'?band===0||band===1&&sector%2===1:
+    pattern==='leopard'?((band*13+sector*7)%11)<4:false;
    faces.push([[a,b,c,d],(ghost?ghostShades:dark?shades.stripe:colors)[shade],(a.z+b.z+c.z+d.z)*.25]);
   }
  }
  function tri(v,ink){let p=v.map(a=>point(...a));if(p.every(Boolean))faces.push([p,ghost?ghostShades[2]:ink,p.reduce((a,b)=>a+b.z,0)/3]);}
  let shadow=footing?.shadow===null?null:proj(player.x,footing?.shadow??.012,player.z);if(shadow){oval(shadow.x+shadow.k*.09,shadow.y,shadow.k*.49,shadow.k*.16,lift+drop>.23?'#3b27132e':'#3b27134a');oval(shadow.x,shadow.y,shadow.k*.30,shadow.k*.1,lift+drop>.23?'#3b271326':'#3b27134b');}
- const [hw,hh,hd]=model.head??[1,1,1],cat=model.tail==='curl',wild=model.tail==='rings',dog=model.tail==='wag',deer=id==='deer',wart=id==='warthog',springhare=id==='springhare',boar=id==='boar'||wart;
+ const [hw,hh,hd]=model.head??[1,1,1];
+ const zebra=id==='zebra',leopard=id==='leopard',lion=id==='lion'||id==='lioness',jackal=id==='jackal';
+ const cat=model.tail==='curl'||lion,wild=model.tail==='rings'||leopard,dog=model.tail==='wag'||jackal,deer=id==='deer'||zebra,wart=id==='warthog',springhare=id==='springhare',boar=id==='boar'||wart;
  const headLift=deer?.24:boar?-.09:springhare?.09:0,bodyY=deer?.68:boar?.52:hop?.64:.61;
- body(0,bodyY,-.04,hop?.275:cat?.245:deer?.235:boar?.34:.29,hop?.245:cat?.22:boar?.315:.26,boar?.64:.56,model.fur,.05,true,wild?'tabby':boar?'bristles':null);
- body(0,(hop?.57:.65)+headLift*.60,.32,cat?.225:deer?.187:boar?.315:.27,hop?.205:deer?.32:.25,.30,model.chest,deer?.24:-.3);
- body(0,(hop?.88:.94)+headLift,.46,.255*hw,.24*hh,.31*hd,model.fur,-.14);
- body(0,(hop?.79:.865)+headLift,.46+.235*hd,(dog?.172:boar?.194:cat?.118:.145)*hw,.12,(cat?.160:.233)*hd,boar?model.fur:model.chest,-.18);
+ body(0,bodyY,-.04,hop?.275:cat?.245:deer?.235:boar?.34:.29,hop?.245:cat?.22:boar?.315:.26,boar?.64:.56,model.fur,.05,true,zebra?'zebra':leopard?'leopard':jackal?'jackal':wild?'tabby':boar?'bristles':null);
+ if(zebra)for(const side of [-1,1]){
+  for(let i=0;i<3;i++){
+   const y=.53+i*.105,z=-.563+Math.abs(y-.68)*.22;
+   tri([[side*.04,y,z-.02],[side*.21,y+.022,z+.08],[side*.18,y+.064,z+.08]],'#383233');
+  }
+ }
+ body(0,(hop?.57:.65)+headLift*.60,.32,cat?.225:deer?.187:boar?.315:.27,hop?.205:deer?.32:.25,.30,model.chest,deer?.24:-.3,true,zebra?'zebra':null);
+ body(0,(hop?.88:.94)+headLift,.46,.255*hw,.24*hh,.31*hd,model.fur,-.14,true,zebra?'zebra':leopard?'leopard':null);
+ body(0,(hop?.79:.865)+headLift,.46+.235*hd,(dog?.172:boar?.194:cat?.118:.145)*hw,.12,(cat?.160:.233)*hd,zebra?'stripe':boar?model.fur:model.chest,-.18);
  body(0,(hop?.83:.91)+headLift,.46+(cat?.35:.426)*hd,boar?.143:dog?.081:.063,boar?.092:.054,boar?.066:.060,boar?'snout':'nose');
  if(hop)for(const side of [-1,1])body(side*.175,.47,-.37,.157,.252,.285,model.fur,-.44);
- if(deer)body(0,.66,-.525,.17,.17,.09,'cream',-.23);
+ if(zebra){
+  for(let i=0;i<5;i++){const f=i/4;body(0,.94+.38*f,.12+.30*f,.058,.137,.096,'stripe',-.23);}
+ }else if(deer)body(0,.66,-.525,.17,.17,.09,'cream',-.23);
+ if(id==='lion'){
+  body(0,.95,.30,.367,.416,.29,'mane',-.15);
+  for(const side of [-1,1])body(side*.25,.89,.34,.15,.28,.22,'mane',-.22);
+ }
  if(wart){
   for(let i=0;i<4;i++){const z=.34-i*.19;tri([[-.055,.74,z], [.055,.76,z-.08],[0,.99-i*.018,z-.07]],'#514149');}
   for(const side of [-1,1]){
@@ -383,7 +409,7 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
    body(x,1.18,.43,.105,.147,.089,'stripe',-.17);
    body(x,1.159,.482,.065,.092,.057,'pink',-.15);
   }else{
-   const cat=model.ear==='point',peak=cat?1.31:1.43;
+   const cat=model.ear==='point',peak=cat?1.31:jackal?1.58:1.43;
    tri([[x-.10,1.05,.43],[x+.105,1.08,.43],[x+sign*.043,peak,.44]],shades[model.fur][1]);
    tri([[x-.10,1.05,.43],[x+sign*.043,peak,.44],[x+.075,1.11,.54]],shades[model.fur][3]);
    tri([[x-.055,1.09,.49],[x+.060,1.10,.50],[x+sign*.038,peak-.085,.463]],cat?'#a16d78':'#6d3e2d');
@@ -431,7 +457,7 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
     const dy=ay-by,dz=az-bz;
     body(xPaw,(ay+by)*.5,(az+bz)*.5,r,Math.sqrt(dy*dy+dz*dz)*.58,r,key,Math.atan2(dz,dy),false);
    }
-   segment(hip[1],hip[2],ky,kz,deer?.051:boar?.076:front?.071:hop?.108:.090,model.fur);
+   segment(hip[1],hip[2],ky,kz,deer?.051:boar?.076:front?.071:hop?.108:.090,zebra?'zebra':model.fur);
    segment(ky,kz,y,z,deer?.043:hop&&!front?.071:.057,model.feet);
    body(xPaw,y,z,deer?.050:.068,.045,hop&&!front?.176:deer?.080:.103,model.feet,front?-.04:hop?.15:.04,false);
   }
@@ -444,6 +470,15 @@ function animal(player,phase,alive,steer,lift,jumpTime,id,time,bend,speed,ghost=
   for(let i=0;i<4;i++)body(sway*.28*i,.55+i*.145,-.60-i*.037,.035-i*.003,.12,.038,i===3?'stripe':'wart',-.27);
  }
  else if(hop)body(0,.61,-.605,.102,.107,.116,'cream',.24);
+ else if(zebra||lion||leopard||jackal){
+  const n=7;
+  for(let i=0;i<n;i++){
+   const q=i/(n-1),y=zebra?.67-.33*q:jackal?.59-.10*q:.60+.26*q*q+tail*.20*q;
+   const rz=jackal?.16:.13,r=jackal?.090-.043*q:.063-.026*q;
+   const key=i===n-1?'stripe':leopard&&i%2?'stripe':model.fur;
+   body(sway*q+.10*q*q,y,-.52-q*(zebra?.75:jackal?.62:.87),r,i===n-1&&lion?.079:r,rz,key,zebra?-.4:.40*q);
+  }
+ }
  else if(deer)body(sway,.70,-.621,.061,.090,.139,'deer',-.29);
  else if(boar){
   body(sway*.30,.55,-.601,.041,.046,.128,'boar',-.35);
@@ -675,6 +710,93 @@ function raftArt(o,frame){
  }
 }
 
+function wildBanks(h,frame){
+ const bank='#ead7a4';
+ for(const s of [h.at,h.end]){
+  const dir=s===h.at?-1:1;
+  slab(s+dir*.16,s+dir*.77,-R.width,R.width,-R.width,R.width,'#c7af78',.016);
+  line(vertex(s+dir*.08,-R.width,.044),vertex(s+dir*.08,R.width,.044),bank,2.4);
+  for(const side of [-1,1]){
+   const lane=side*(R.width-.33);
+   line(vertex(s+dir*.31,lane,.012),vertex(s+dir*.31,lane,.55),'#77604b',2.6);
+   line(vertex(s+dir*.31,lane,.45),vertex(s+dir*.31,lane,.56),'#f4c674',2.9);
+  }
+ }
+ // Pale chevrons identify the dry jump-off and the far bank on tiny screens.
+ for(const lane of [-2.7,0,2.7]){
+  const mark=x=>vertex(h.gate+x[0],lane+x[1],.027);
+  const pts=[[-.95,-.35],[-.35,0],[-.95,.35],[-.80,0]].map(mark);
+  poly(pts,'#fbebc3');
+ }
+}
+function wakePoly(s,lane,depth,width,ink){
+ const point=(x,z)=>vertex(s+z,lane+x,.048),points=[];
+ for(let i=0;i<18;i++) {const a=i*TAU/18;points.push(point(Math.cos(a)*width,Math.sin(a)*depth));}
+ poly(points,ink);
+}
+function crocArt(h,clock,frame){
+ const a=R.crocPose(h,clock),angle=a.direction*Math.PI/2,D=Math.cos(angle),L=Math.sin(angle);
+ const at=(x,z,y)=>vertex(a.s+z*D-x*L,a.lane+z*L+x*D,y);
+ const tail=z=>z<-.45?.30*a.stroke*Math.min(1,(-z-.45)/1.66):0;
+ for(let j=0;j<3;j++){
+  const z=-2.18-(j*.47+frame*.84)%.99,off=tail(z)*.9;
+  for(const side of [-1,1]){
+   line(at(off+side*.12,z,.035),at(off+side*(.35+j*.21),z-.31,.035),'#addbd29c',1.45);
+  }
+ }
+ if(a.wake>.20)for(const side of [-1,1]){
+  line(at(side*.58,.07,.040),at(side*.78,-.84,.040),'#b2d8ca6c',1.5);
+ }
+ const rings=[[-2.2,.055,.12],[-1.42,.16,.17],[-.61,.39,.24],[.03,.47,.34],[.61,.35,.29],[1.00,.31,.26],[1.87,.18,.15]];
+ for(let i=0;i<rings.length-1;i++){
+  const [z,w,y]=rings[i],[q,v,g]=rings[i+1],x=tail(z),n=tail(q);
+  poly([at(x-w,z,.055),at(n-v,q,.055),at(n-v*.77,q,g),at(x-w*.77,z,y)],'#435736');
+  poly([at(x+w*.77,z,y),at(n+v*.77,q,g),at(n+v,q,.055),at(x+w,z,.055)],'#61734a');
+  poly([at(x-w*.77,z,y),at(n-v*.77,q,g),at(n+v*.77,q,g),at(x+w*.77,z,y)],i%2?'#778854':'#71804a');
+ }
+ for(const side of [-1,1]){
+  for(const z of [-.54,.48]){
+   const q=at(side*.44,z,.12);if(q)oval(q.x,q.y,q.k*.18,q.k*.071,'#465b39');
+  }
+  for(const [z,y,r,ink] of [[.85,.29,.075,'#e1ba6d'],[.85,.293,.040,'#232c20'],[1.69,.16,.045,'#343c2d']]){
+   const q=at(side*(z>1.3?.11:.19),z,y);if(q)oval(q.x,q.y,q.k*r,q.k*r*.78,ink);
+  }
+ }
+ for(const z of [-.91,-.57,-.23,.09,.38])for(const x of [-.13,.13]){
+  const h=z<-.56?.25:.35;
+  poly([at(x-.07,z-.083,h),at(x,z+.075,h+.094),at(x+.07,z-.067,h)],'#505f38');
+ }
+}
+function hippoArt(deck,frame){
+ const {s,lane,y,halfWidth:w,halfDepth:d,lift}=deck;
+ const at=(x,z,h)=>vertex(s+z,lane+x,h);
+ // Rings expand as the hippo pushes up from the riverbed, then fade.
+ const progress=(deck.step||0);
+ if(lift>.03)for(let j=0;j<3;j++){
+  const k=(progress+j*.21)%1,width=w+.18+k*.70;
+  wakePoly(s,lane,d+.24+k*.65,width,j%2?'#aecdc276':'#b6d1c674');
+ }
+ const shape=scale=>[[-.74,-.99],[-1,-.60],[-1,.35],[-.66,.86],[.66,.86],[1,.35],[1,-.60],[.74,-.99]].map(([x,z])=>[x*w*scale,z*d*scale]);
+ const shell=shape(1),back=shape(.96);
+ poly(shell.map(([x,z])=>at(x,z,.075)),'#58535c');
+ for(let i=0;i<shell.length;i++){
+  const j=(i+1)%shell.length,[a,b]=shell[i],[c,d]=shell[j],[e,f]=back[j],[g,h]=back[i];
+  poly([at(a,b,.075),at(c,d,.075),at(e,f,y),at(g,h,y)],i%2?'#756c75':'#837681');
+ }
+ poly(back.map(([x,z])=>at(x,z,y)),'#a394a0');
+ poly([[-.65,-1.30],[.65,-1.30],[.73,.62],[-.55,.91]].map(([x,z])=>at(x,z,y+.014)),'#b3a5ab');
+ // Rounded muzzle, two ears and eyes at the water's edge; dark nostrils remain visible.
+ const headY=.26+.20*lift;
+ poly([[-.77,1.15],[-.82,1.91],[-.62,2.24],[.62,2.24],[.82,1.91],[.77,1.15]].map(([x,z])=>at(x,z,headY+.025)),'#8e7c86');
+ poly([[-.57,1.54],[-.65,2.07],[.65,2.07],[.57,1.54]].map(([x,z])=>at(x,z,headY+.057)),'#b49a9d');
+ for(const side of [-1,1])for(const [x,z,height,r,ink] of [[.57,1.36,.10,.135,'#675b6a'],[.56,1.37,.11,.075,'#bc9da7'],[.39,1.65,.085,.075,'#413943'],[.29,1.96,.077,.060,'#594750']]){
+  const q=at(side*x,z,headY+height);if(q)oval(q.x,q.y,q.k*r,q.k*r*.73,ink);
+ }
+ for(const side of [-1,1]){
+  const swing=.12*Math.sin(frame*4.4+deck.index);
+  line(at(side*(w+.2),-.78+swing,.042),at(side*(w+.62),-.95+swing,.042),'#c3ddd99a',1.25);
+ }
+}
 function waterLanding(h,g){
  const rescue=R.raftRescuePose(h,g);
  if(!rescue||rescue.p>=2.12)return;
@@ -773,9 +895,9 @@ function eagleArt(o,frame){
 }
 function landingRender(h,g,clock){
  const rescue=R.raftRescuePose(h,g),rise=R.crossingSurface(h,g.s);
- const board=h?.kind==='rafts'&&Number.isFinite(g.boardTime)?R.clamp(g.boardTime/R.raftBoardTime,0,1):null;
+ const board=R.deckCount(h)>1&&Number.isFinite(g.boardTime)?R.clamp(g.boardTime/R.raftBoardTime,0,1):null;
  const nearest=()=>{
-  const decks=[0,1,2].map(i=>R.raftPose(h,clock,i));
+  const decks=Array.from({length:R.deckCount(h)},(_,i)=>R.raftPose(h,clock,i));
   return decks.reduce((best,d)=>Math.abs(g.s-d.s)<Math.abs(g.s-best.s)?d:best);
  };
  const grip=(deck,dir,p)=>{
@@ -801,6 +923,7 @@ function landingRender(h,g,clock){
  }
  // Use the physical deck as the sole plane as soon as the ferry paws are over it.
  if(float&&h?.kind==='ferry'&&g.jumpTime>0)return {lift:g.height+float.y,shadow,slope};
+ if(float&&h?.kind==='hippoislands'&&!g.jumpTime)return {lift:float.y,shadow,slope};
  return {lift:g.height+rise,shadow,slope};
 }
 function draw(g,frame,steer=0,id='fox',rivals=[]){
@@ -847,8 +970,10 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  for(const h of hazards)if(h.kind!=='log'){
   if(h.kind==='eagle'){water({...h,at:h.at+9},frame,g.s);rampArt({...h,gate:h.at+9});}
   else{
-   water(h,frame,g.s);
+   const bankWidth=h.kind==='crocford'?9.12:h.kind==='hippoislands'?8.1:0;
+   water(bankWidth?{...h,left:-bankWidth,right:bankWidth}:h,frame,g.s);
    if(h.kind==='ferry'||h.kind==='rafts')riverBank({...h,gate:h.at-(special.at-special.gate)});
+   if(h.kind==='crocford'||h.kind==='hippoislands')wildBanks({...h,gate:h.at-(special.at-special.gate)},frame);
   }
  }
  const end=Math.round((g.s+22)/R.total)*R.total;
@@ -866,12 +991,13 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
   }
  }else eagleFlight(null,frame,[]);
  if(special&&special.kind!=='eagle'&&special.end>=g.s-10&&special.at<=g.s+94){
-  const ferry=special.kind==='ferry',rafts=special.kind==='rafts';
-  if(ferry||rafts){
-   const decks=ferry?[R.ferryPose(special,worldClock)]:[0,1,2].map(i=>R.raftPose(special,worldClock,i));
+  const ferry=special.kind==='ferry',rafts=special.kind==='rafts',hippos=special.kind==='hippoislands';
+  if(special.kind==='crocford')crocArt(special,worldClock,frame);
+  if(ferry||rafts||hippos){
+   const decks=ferry?[R.ferryPose(special,worldClock)]:Array.from({length:R.deckCount(special)},(_,i)=>R.raftPose(special,worldClock,i));
    // Decks are part of the track surface. Sorting a deck's center against a
    // runner's ground shadow was painting the boards on top of planted paws.
-   for(let i=decks.length-1;i>=0;i--)raftArt({deck:decks[i],ferry,index:i},frame);
+   for(let i=decks.length-1;i>=0;i--)if(hippos)hippoArt(decks[i],frame);else raftArt({deck:decks[i],ferry,index:i},frame);
   }
  }
  const squirrelGroup=woodland?[g,...rivals].filter(r=>r&&!r.ghost&&!r.left):[];
