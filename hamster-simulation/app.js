@@ -574,7 +574,7 @@ $('#help').onclick=()=>{
  'Wähle im Laden ein passendes Gehege aus. Lege es in den Warenkorb und tippe dort auf „Bestellen“. Dann öffnet sich der Bauplan. In der Einkaufsliste siehst du, was noch fehlt.',
  'Bestelle Zubehör im Laden und tippe dann auf ein freies Feld. Nur bestellte Dinge sind im Vorrat. Größere Dinge belegen mehrere Felder. Unter „Laufrad ansehen“ findest du die passende Größe und die Varianten im Laden. Tippe auf ein schweres Teil und wähle „Auf Stützen stellen“. In „Vorne“ oder „Hinten“ siehst du die Stützen auf dem Boden.',
  'Bestelle grabfähige, staubarme Einstreu. Erst nach den Stützen verteilst du sie. Stelle die Tiefe ein, tippe „Einstreu verteilen“ und schau in der Seitenansicht nach. Wenn alle Häkchen da sind, kann dein Hamster einziehen.',
- 'Dein Hamster erkundet das eingerichtete Gehege. Wechsle zwischen 2D und 3D oder beobachte, wie er im Mehrkammernhaus verschwindet. Die tägliche Pflege kommt später.'
+ 'Dein Hamster erkundet das eingerichtete Gehege, rennt im Laufrad und wälzt sich im Sandbad. Wechsle zwischen 2D und 3D. In 3D ziehst du mit dem Finger oder der Maus, um das Gehege zu drehen, und zoomst mit zwei Fingern oder dem Mausrad; ↷ dreht um eine Achtelrunde. Tippe auf das Mehrkammernhaus, um zu sehen, wie dein Hamster darin verschwindet. Die tägliche Pflege kommt später.'
  ][s.stage];const sources=document.querySelector('.info details').cloneNode(true);
  openDialog('Hilfe',el('p',description),button('Andy kennenlernen',welcomeAndy),el('p','Unter „Seite“ wechselst du zwischen vorne, hinten, links und rechts. Mit + und − zoomst du. Aktiviere „Verschieben“, um den Plan zu ziehen. In 3D drehen die Pfeile, „Einpassen“ setzt die Kamera zurück.'),sources);
 };
