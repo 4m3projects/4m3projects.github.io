@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const lidGuide='https://hamsterrettung-nord.jimdofree.com/ratgeber/sandbad/';
-const H=HamsterHome,S=FourM3Saves,$=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const H=HamsterHome,Foster=HamsterFoster,S=FourM3Saves,$=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const project='hamster-simulation',game='hamsterheim',url='https://4m3projects.github.io/hamster-simulation/';
 const q=new URLSearchParams(location.search),requested=q.get('save');
 let id=/^[a-z0-9-]{1,96}$/.test(requested||'')?requested:'aktuelles-gehege';
@@ -83,7 +83,7 @@ function playAndy(lines,after=null){
 function welcomeAndy(){
  playAndy([
   {pose:'welcome',title:'Hallo, schön, dass du da bist!',text:'Ich bin Andy. Gemeinsam richten wir ein Zuhause für deinen Hamster ein.'},
-  {pose:'shop',title:'Im Laden helfe ich dir.',text:'Wähle zuerst deinen Hamster. Dann zeige ich dir, welches Gehege und welches Zubehör passen. Dein Hamster zieht erst ein, wenn alles bereit ist.'}
+  {pose:'shop',title:'Im Laden helfe ich dir.',text:'Schau zuerst bei den Spiel-Pflegestellen und wähle einen Hamster. Dann zeige ich dir, welches Gehege und welches Zubehör zu ihm passen. Dein Hamster zieht erst ein, wenn alles bereit ist.'}
  ],()=>{try{localStorage.setItem('4m3-hamsterheim-andy-intro-v1','1');}catch{}});
 }
 function explainAndy(reason){
@@ -350,23 +350,101 @@ function updatePlan(){
  $('#place-tip').textContent=status||(aim?`${H.furniture[aim].name}: Tippe auf die gewünschte Stelle. Mit Esc brichst du ab.`:'')||(s.view==='3d'&&planFailed?'3D ist in diesem Browser nicht verfügbar. Du kannst im 2D-Plan weiter einrichten.':'')||(s.stage===3&&s.bedding?s.depth+' cm Einstreu im Buddelbereich':s.stage===2?(board.hidden?'Zum Platzieren: 2D oder 3D wählen.':'Teil aus dem Schrank wählen oder vorhandene Einrichtung ziehen.'):'Innenmaße in Zentimetern');
  elevation();setupReal3d();
 }
+function beforeNext(){return s.stage===0?[]:H.checks(s).filter(c=>c.step<=s.stage&&!c.ok);}
+function petMissing(){return s.stage===0&&!s.petProfile&&!s.purchasedHousing;}
+function pendingCart(key){return s.cart.some(id=>H.products[id]?.key===key);}
+function stepProblem(c){
+ const buy=(key,category,label)=>pendingCart(key)?['Warenkorb öffnen',()=>openShop('cart')]:[label,()=>openShop(category)];
+ switch(c.id){
+  case 'order-cage':return buy('cage','cages','Gehege ansehen');
+  case 'area':case 'height':case 'vent':return ['Passendes Gehege ansehen',()=>openShop('cages')];
+  case 'furnishings':{
+   const item=c.items[0];
+   if(item==='sand'){
+    const blocked=H.inaccessibleBaths(s)[0];
+    if(blocked)return ['Zugang freimachen',()=>startPlace(blocked)];
+    const owned=H.sandKeys.find(k=>H.owned(s,k)&&!H.placed(s,k));
+    if(owned)return ['Sandschale aufstellen',()=>startPlace(owned)];
+   }
+   if(H.owned(s,item))return [H.furniture[item].name+' platzieren',()=>startPlace(item)];
+   return buy(item,categoryFor(item),H.furniture[item].name+' im Laden ansehen');
+  }
+  case 'stilts': return ['Stützen setzen',()=>{
+   if(s.stage!==2)go(2);
+   openEquipment(c.items[0]);
+  }];
+  case 'wheel':return buy('wheel','wheels','Laufräder ansehen');
+  case 'sand':{
+   if(c.items.length)return ['Sandbad verschieben',()=>startPlace(c.items[0])];
+   const item=H.sandKeys.find(k=>H.owned(s,k)&&!H.placed(s,k));
+   if(item)return ['Vorhandene Schale aufstellen',()=>startPlace(item)];
+   if(H.sandKeys.some(pendingCart))return ['Warenkorb öffnen',()=>openShop('cart')];
+   return ['Sandbäder ansehen',()=>openShop('sand')];
+  }
+  case 'layout':return ['Bauplan öffnen',()=>{if(s.stage!==2)go(2);closeDrawer(false);focusPlan();}];
+  case 'order-bedding':return buy('bedding','fittings','Einstreu im Laden ansehen');
+  case 'depth':return ['Streutiefe ändern',()=>{$('#depth')?.focus();$('#depth')?.scrollIntoView({block:'nearest'});}];
+  case 'spread':return ['Jetzt Einstreu verteilen',()=>$('#spread')?.click()];
+  default:return null;
+ }
+}
+function updateStepGuide(){
+ const out=$('#step-guide');out.replaceChildren();out.hidden=s.stage===0||s.stage===4;
+ if(out.hidden)return;
+ const todo=beforeNext(), first=todo[0];
+ const completed=['','Dein Gehege ist bereit. Jetzt kannst du einrichten.','Die Einrichtung passt und steht sicher. Jetzt kannst du einstreuen.','Alles ist bereit. Jetzt kann dein Hamster einziehen.'][s.stage];
+ const copy=el('div',undefined,'step-guide-copy');copy.setAttribute('role','status');
+ const prior=first&&first.step<s.stage, isSpread=first?.id==='spread';
+ const actionTitle={'order-cage':'Gehege bestellen',area:'Grundfläche prüfen',height:'Gehegehöhe prüfen',vent:'Gitterabdeckung wählen',furnishings:'Einrichtung ergänzen',stilts:'Stützen setzen',wheel:'Laufrad prüfen',sand:'Sandfläche ergänzen',layout:'Freien Platz schaffen','order-bedding':'Einstreu bestellen',depth:'Streutiefe anpassen',spread:'Einstreu verteilen'};
+ out.dataset.ready=String(!first);
+ copy.append(el('strong',first?(prior?'Zuerst einen früheren Schritt abschließen':isSpread?'Jetzt fehlt nur noch: Einstreu verteilen':'Als Nächstes: '+(actionTitle[first.id]??first.title)):'Bereit zum Weitergehen'),
+  el('p',first?.tip??completed));
+ out.append(copy);
+ if(first){
+  const fix=stepProblem(first);
+  if(fix)out.append(button(fix[0],fix[1]));
+  if(todo.length>1)out.append(button(`Alle offenen Punkte (${todo.length})`,()=>focusStepGuide(true)));
+ }
+}
+function focusStepGuide(list=false){
+ const inStudio=studioActive();
+ if(inStudio)openDrawer('tasks',false);
+ const target=$(list?'#checks':'#step-guide');
+ target.tabIndex=-1;target.focus({preventScroll:true});
+ if(inStudio){
+  const header=drawer.querySelector('.studio-drawer-head');
+  drawer.scrollTop=Math.max(0,drawer.scrollTop+target.getBoundingClientRect().top-header.getBoundingClientRect().bottom-5);
+ }else target.scrollIntoView({block:'nearest'});
+}
 function updateChecks(){
  const out=$('#checks');out.replaceChildren();
+ updateStepGuide();
  if(s.stage<1||s.stage>3)return;
+ const upTo=H.checks(s).filter(c=>c.step<=s.stage);
+ const all=upTo.filter(c=>c.step===s.stage||!c.ok);
  const ul=el('ul',undefined,'checklist');ul.setAttribute('aria-label','Prüfliste für den Einzug');
- for(const c of H.checks(s).filter(c=>c.step===s.stage)){
+ out.append(el('h3','Prüfliste · '+upTo.filter(c=>c.ok).length+' von '+upTo.length+' erfüllt'));
+ for(const c of all){
   const li=el('li',undefined,c.ok?'ok':'');const mark=el('span',c.ok?'✓':'○');mark.setAttribute('aria-label',c.ok?'Erfüllt':'Noch offen');
   const t=el('span');t.append(el('b',c.title));if(!c.ok)t.append(el('small',c.tip));li.append(mark,t);ul.append(li);
  }out.append(ul);
 }
+function currentNextLabel(){
+ if(petMissing())return 'Hamster auswählen';
+ if(s.stage===1&&!s.purchasedHousing)return pendingCart('cage')?'Zum Warenkorb':'Zum Laden';
+ return ['Zum Einkauf','Einrichten','Einstreuen','Einziehen','Eingezogen'][s.stage];
+}
 function updateButton(){
- const b=$('#next');b.textContent=['Zum Einkauf',s.purchasedHousing?'Einrichten':'Zum Laden','Einstreuen','Einziehen','Eingezogen'][s.stage];
+ const b=$('#next');b.textContent=currentNextLabel();
  b.disabled=s.stage===4;b.hidden=s.stage===4;b.onclick=next;
+ const inline=$('#form .view-plan');if(inline)inline.textContent=currentNextLabel();
+ const pending=beforeNext().length;
+ if(studioActive())$('#studio-checks').textContent=(s.stage===3?'Einstreu':'Prüfliste')+(pending?` · ${pending}`:' ✓');
 }
 function guide(){
  const a=H.species[s.species];
  $('#benny').textContent=[
- 'Hi, ich bin Andy, der KI-Hamster von 4M3. Such dir eine Hamsterart aus. Dein Hamster bekommt später ein Gehege ganz für sich allein.',
+ 'Hi, ich bin Andy, der KI-Hamster von 4M3. Schau in die Profile der Spiel-Pflegestellen und wähle einen Hamster aus. Dein Hamster bekommt später ein Gehege ganz für sich allein.',
  `Such im Laden ein Gehege aus, leg es in den Warenkorb und bestell es. Für deinen Hamster planen wir im Spiel mindestens ${format(a.area/10000)} m² am Stück. ${a.tip}`,
  'Noch keine Einstreu! Plane erst die Plätze. Haus, Rad, Sandbad und schwere Verstecke stehen auf sicheren Stützen. So sackt nichts ab, wenn dein Hamster darunter buddelt.',
  'Jetzt kommt die Einstreu um die Stützen herum. Das Mehrkammernhaus liegt darunter: Lass den Eingang frei und mach das Dach erreichbar. Die Rad- und Sandzone bleiben frei.',
@@ -430,7 +508,7 @@ function finishPlacement(item,point,focus=true){
  if(H.moveFree(s,item,point.x,point.y)){
   aim=null;aimPos=null;status=H.furniture[item].name+' steht jetzt hier.';refresh();
  }else{
-  status='Hier überschneiden sich zwei Gegenstände. Wähle eine freie Stelle.';updatePlan();
+  status=H.checkPlacement(s,item,point.x,point.y).reason||'Wähle einen freien Platz.';updatePlan();
  }
  if(focus)focusPlan(item);
 }
@@ -662,7 +740,7 @@ function openShop(tab){
    if(!s.cart.length)items.append(el('p','Dein Warenkorb ist leer. Such dir im Laden aus, was auf deiner Einkaufsliste steht.'));
    for(const id of s.cart){
     const p=H.products[id],a=el('article',undefined,'cart-line');
-    const remove=button('Entfernen',()=>{H.removeFromCart(s,id);persist();draw('cart','cart');tell(p.name+' aus dem Korb genommen.');});
+    const remove=button('Entfernen',()=>{H.removeFromCart(s,id);persist();updateChecks();updateButton();draw('cart','cart');tell(p.name+' aus dem Korb genommen.');});
     remove.setAttribute('aria-label',p.name+' aus dem Warenkorb entfernen');
     a.append(el('strong',p.name),remove);items.append(a);
    }
@@ -670,7 +748,11 @@ function openShop(tab){
    const order=button('Bestellen',()=>{
     const r=H.orderCart(s);
     if(!r.ok){tell('Andy: Nein. '+r.reason,true);explainAndy(r.reason);return;}
-    status='Bestellung angekommen. Dein Zubehör ist im Hamsterschrank.';persist();render();draw('list','list');footer.append(button('Hamsterschrank öffnen',()=>switchDialog(openCabinet)));tell(`Bestellung angekommen: ${r.n} ${r.n===1?'Artikel':'Artikel'}. Erst jetzt gehören sie dir.`);
+    status='Bestellung angekommen. Dein Zubehör ist im Hamsterschrank.';persist();render();draw('list','list');
+    if(s.stage===1&&s.purchasedHousing&&beforeNext().length===0)footer.append(button('Gehege einrichten',()=>switchDialog(()=>go(2))));
+    else if(s.stage===3&&s.purchasedBedding)footer.append(button('Zur Einstreu',()=>switchDialog(()=>focusStepGuide())));
+    else footer.append(button('Hamsterschrank öffnen',()=>switchDialog(openCabinet)));
+    tell(`Bestellung angekommen: ${r.n} Artikel. Erst jetzt gehören sie dir.`);
    });
    order.id='place-order';order.className='order';order.disabled=!s.cart.length;
    footer.append(el('span',s.cart.length+' im Warenkorb'),order);
@@ -720,7 +802,7 @@ function openShop(tab){
   const take=button(have?'Schon vorhanden':pending?'Im Warenkorb':'In den Warenkorb',()=>{
    const r=H.addToCart(s,p.id);
    if(!r.ok){tell('Andy: '+r.reason,true);explainAndy(r.reason);return;}
-   persist();detail(p);tell(p.name+' liegt im Warenkorb. Noch nicht bestellt.');footer.lastElementChild.focus();
+   persist();updateChecks();updateButton();detail(p);tell(p.name+' liegt im Warenkorb. Noch nicht bestellt.');footer.lastElementChild.focus();
   });
   take.id='add-product';take.disabled=Boolean(reason)||have||pending;
   tabs.cart.textContent=`Warenkorb (${s.cart.length})`;refreshShopLabels();
@@ -765,7 +847,7 @@ function openWorkshop(item){
  openDialog('Werkstatt: Stützen selber bauen',body);
 }
 function render(focus=false){
- const work=$('#form'),a=H.species[s.species];work.replaceChildren();document.body.dataset.stage=s.stage;
+ const work=$('#form'),a=H.species[s.species],adopted=Foster.get(s.petProfile);work.replaceChildren();document.body.dataset.stage=s.stage;
  const habitat=s.stage===4&&s.moved;
  const build=s.purchasedHousing&&(s.stage===2||s.stage===3)&&!habitat;
  showStudio(build);
@@ -775,7 +857,8 @@ function render(focus=false){
  document.body.classList.toggle('habitat-mode',habitat);
  $('#habitat').hidden=!habitat;$('#main').hidden=habitat||build;$('.topbar').hidden=habitat||build;
  if(habitat){
-  stopPlan3d();$('#habitat-title').textContent='Dein Gehege';
+  stopPlan3d();$('#habitat-title').textContent=adopted?'Gehege für '+adopted.name:'Dein Gehege';
+  $('#habitat-title').title=adopted?adopted.name+' · '+a.name+' · '+Foster.details(adopted):'Dein Gehege';
   HamsterHabitat.open(s);updateButton();
   if(focus)$('#habitat-title').focus({preventScroll:true});
   return;
@@ -784,12 +867,13 @@ function render(focus=false){
  $('#work-title').textContent=['Wähle deinen Hamster','Kaufe das Gehege ein','Richte das leere Gehege ein','Fülle die Einstreu ein','Willkommen zu Hause!'][s.stage];
  all('[data-step]').forEach(b=>{b.disabled=s.moved||Number(b.dataset.step)>s.stage;b.removeAttribute('aria-current');if(Number(b.dataset.step)===s.stage)b.setAttribute('aria-current','step');});
  if(s.stage===0){
-  const grid=el('div',undefined,'species');
-  for(const [key,value] of Object.entries(H.species)){
-   const b=button('',()=>{if(s.species!==key){s.species=key;if(!s.purchasedHousing)H.applyPreset(s);s.depth=H.species[key].depth;s.bedding=false;}persist();render();$('#hamster-'+key).focus({preventScroll:true});});
-   b.id='hamster-'+key;b.append(icon('hamster',value.color),el('span',value.name));b.setAttribute('aria-pressed',String(s.species===key));grid.append(b);
-  }work.append(grid);
+  work.append(Foster.render(s.petProfile,H.species,pet=>{
+   s.petProfile=pet.id;
+   if(s.species!==pet.species){s.species=pet.species;if(!s.purchasedHousing)H.applyPreset(s);s.depth=H.species[pet.species].depth;s.bedding=false;}
+   persist();render();$('#foster-'+pet.id)?.focus({preventScroll:true});
+  },{el,button,icon}));
  }else if(s.stage===1){
+  if(adopted)work.append(el('p','Du richtest für '+adopted.name+' ein: '+a.name+' · '+Foster.details(adopted)+'.','foster-summary'));
   const shop=button('Gehege im Laden ansehen',()=>openShop('cages'));shop.className='shop-launch';
   if(s.purchasedHousing)work.append(el('p',`Bestellt: ${s.length} × ${s.width} × ${s.height} cm innen mit belüftetem Deckel.`,'order-status'));
   else work.append(el('p','Ohne bestelltes Gehege bleibt der Bauplan geschlossen. Suche im Laden eine passende Größe.','compact'));
@@ -802,13 +886,13 @@ function render(focus=false){
  }else if(s.stage===3){
   const depth=number('Einstreu im Buddelbereich (cm)','depth',5,55);
   const spread=button('Einstreu verteilen',()=>{
-   status=H.spread(s)?'Einstreu verteilt. Der Hauseingang bleibt frei.':'Prüfe zuerst die Streutiefe und ob die Einrichtung sicher steht.';
-   refresh();
+   if(!H.spread(s)){focusStepGuide();return;}
+   status='Einstreu verteilt. Der Hauseingang bleibt frei.';refresh();
   });spread.id='spread';
   if(s.purchasedBedding)work.append(depth,spread);else work.append(button('Einstreu im Laden ansehen',()=>openShop('fittings')));
   work.append(el('p','Tiefe Einstreu hält Gänge stabil. Das eingegrabene Mehrkammernhaus bleibt über den Eingang erreichbar.','compact'));
  }else{
-  const result=el('div',undefined,'result');result.append(el('p',a.name+' ist eingezogen.'),el('p','Kapitel 1 ist abgeschlossen. Füttern, Wasser wechseln und die tägliche Pflege folgen in einer späteren Version.'),button('Neu anfangen',confirmReset));work.append(result);
+  const result=el('div',undefined,'result');result.append(el('p',(adopted?.name||a.name)+' ist eingezogen.'),el('p','Kapitel 1 ist abgeschlossen. Füttern, Wasser wechseln und die tägliche Pflege folgen in einer späteren Version.'),button('Neu anfangen',confirmReset));work.append(result);
  }
  if(build){
   const goBack=button(s.stage===3?'Zurück zum Einrichten':'Zur Einkaufsübersicht',()=>go(s.stage===3?2:1));goBack.className='studio-back-step';work.append(goBack,button('Hilfe zum Einrichten',()=>$('#help').click()));
@@ -831,14 +915,20 @@ function render(focus=false){
 function go(n){s.stage=n;aim=null;aimPos=null;panning=false;status='';persist();render(true);}
 function next(){
  if(!liveReady||s.moved)return;
- if(s.stage===0)return go(1);
- if(s.stage===1&&!s.purchasedHousing)return openShop('cages');
- const pending=H.checks(s).filter(c=>c.step<=s.stage&&!c.ok);
- if(pending.length){
-  const first=pending[0];if(first.step<s.stage)go(first.step);
-  if(studioActive())openDrawer('tasks',false);
-  status='Noch offen: '+first.title+'.';updatePlan();$('#checks').setAttribute('tabindex','-1');$('#checks').focus({preventScroll:true});$('#checks').scrollIntoView({block:'nearest'});return;
+ if(s.stage===0){
+  if(petMissing()){
+   const hint=$('#step-guide'),message=el('div',undefined,'step-guide-copy');
+   message.setAttribute('role','status');
+   message.append(el('strong','Wähle zuerst deinen Hamster'),el('p','Öffne eine Spiel-Pflegestelle und bestätige ein Profil. Die Hamsterart bestimmt, welches Gehege und Zubehör passen.'));
+   hint.dataset.ready='false';hint.hidden=false;hint.replaceChildren(message);
+   const target=$('#foster-selection')||$('#work-title');
+   target.focus({preventScroll:true});hint.scrollIntoView({block:'nearest'});
+   return;
+  }
+  return go(1);
  }
+ if(s.stage===1&&!s.purchasedHousing)return openShop(pendingCart('cage')?'cart':'cages');
+ if(beforeNext().length){focusStepGuide();return;}
  if(s.stage<3)go(s.stage+1);
  else{
   s.moved=true;go(4);
@@ -850,7 +940,7 @@ $('#close').onclick=()=>$('#dialog').close();
  $('#dialog').addEventListener('close',()=>{if(!$('#dialog').open&&!document.activeElement?.closest('.free-floor,#plan-3d canvas'))dialogFrom?.focus({preventScroll:true});});
 $('#help').onclick=()=>{
  const description=[
- 'Wähle einen Dsungaren, einen Roborowski oder einen Goldhamster. Tippe auf „Weiter“, dann fängst du mit dem Einkauf an.',
+ 'Wechsle die Spiel-Pflegestelle und vergleiche die Profile nach Alter, Geschlecht und Hamsterart. Wähle einen Hamster aus und tippe auf „Zum Einkauf“.',
  'Wähle im Laden ein passendes Gehege aus. Lege es in den Warenkorb und tippe dort auf „Bestellen“. Dann öffnet sich der Bauplan. In der Einkaufsliste siehst du, was noch fehlt.',
  'Bestelle Zubehör im Laden. Nimm ein Teil aus dem Hamsterschrank und tippe für seinen Platz auf den Gehegeboden. Ziehe ein Teil an einen neuen Platz oder tippe es an, um Stützen hinzuzufügen. In 3D dreht das Ziehen auf einem freien Bereich die Kamera. Im 2D-Plan lassen sich die Teile auch mit den Pfeiltasten verschieben.',
  'Bestelle grabfähige, staubarme Einstreu. Erst nach den Stützen verteilst du sie. Stelle die Tiefe ein, tippe „Einstreu verteilen“ und schau in der Seitenansicht nach. Wenn alle Häkchen da sind, kann dein Hamster einziehen.',
@@ -868,8 +958,8 @@ function confirmReset(){
  const question=el('p','Möchtest du wirklich neu anfangen? Dein aktuelles Gehege und dein Vorrat werden zurückgesetzt. Andere 4M3-Spielstände bleiben unberührt.');
  const cancel=button('Abbrechen',()=>$('#dialog').close());
  const accept=button('Ja, neu anfangen',()=>{
-  s=H.initial();chosen='house';aim=null;panning=false;status='';angle=-9;panX=panY=0;magnify=1;persist();
-  $('#dialog').addEventListener('close',()=>{render();window.scrollTo(0,0);$('#hamster-dsungare').focus({preventScroll:true});},{once:true});
+  s=H.initial();chosen='house';aim=null;panning=false;status='';panX=panY=0;magnify=1;persist();
+  $('#dialog').addEventListener('close',()=>{render();window.scrollTo(0,0);$('#foster-selection')?.focus({preventScroll:true});},{once:true});
   $('#dialog').close();
  });
  if($('#dialog').open){$('#dialog-title').textContent='Wirklich neu anfangen?';$('#dialog-content').replaceChildren(question,cancel,accept);}

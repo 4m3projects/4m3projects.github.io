@@ -1,0 +1,18 @@
+.foster-picker{display:grid;min-width:0;gap:.55rem}
+.foster-picker p,.foster-picker h3,.foster-picker h4{margin:0}
+.foster-notice{border-inline-start:3px solid #aa7235;padding:.4rem .55rem;background:#fff2d6;color:#60411f;border-radius:4px;font-size:.86rem}
+.foster-select select{background:#fffaf0;border-color:#789783}
+.foster-choice{min-height:1.35rem;font-size:.87rem;color:#315b45}
+.foster-title{font-size:1.01rem}
+.foster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:.5rem}
+.foster-profile{min-width:0;display:grid;align-content:stretch;grid-template-rows:auto auto auto 1fr auto;gap:.37rem;padding:.52rem;border:1px solid #aebdae;border-radius:9px;background:#fcfbf2}
+.foster-profile:has(button[aria-pressed=true]){border-color:#4b815b;background:#eff7e7}
+.foster-profile-head{display:flex;align-items:center;gap:.48rem}
+.foster-profile-head svg{width:3.1rem;height:2.55rem;flex:none}
+.foster-profile-head h4{font-size:1.13rem;line-height:1.15;color:#244a38}
+.foster-species{font-weight:700;font-size:.88rem}
+.foster-tags,.foster-note{font-size:.84rem;line-height:1.3}
+.foster-tags{color:#405f4c}
+.foster-profile button{min-height:44px;width:100%;margin-top:.16rem}
+.foster-profile button[aria-pressed=true]{background:#e2efd7;border-color:#639176}
+.foster-summary{margin:0 0 .45rem;font-size:.87rem;color:#315b45}
