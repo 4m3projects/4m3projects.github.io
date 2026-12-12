@@ -200,10 +200,12 @@ function makeSavannaProps(id,lap){
  const key=id+':'+lap;if(savannaProps.has(key))return savannaProps.get(key);
  const props=[]; let state=10891+lap*17+({waterhole:197,crocford:327,hippoislands:475}[id]||0);
  const coin=()=>((state=(1664525*state+1013904223)>>>0)/4294967296);
+ const river=R.featureAt(id,0);
  for(let local=1;local<R.total+24;local+=3.1){
+  if(river&&local>river.at-1&&local<river.end+1)continue;
   const s=local+lap*R.total;
   for(const side of [-1,1]){
-   const banks=id==='waterhole'?[[88,-1],[192,1],[294,-1]]:id==='crocford'?[[151,-1],[153,1]]:id==='hippoislands'?[[198,-1],[210,1]]:[];
+   const banks=id==='waterhole'?[[88,-1],[192,1],[294,-1]]:river?[[river.at,-1],[river.end,1]]:[];
    const waterside=banks.some(([at,bank])=>side===bank&&local>at-13&&local<at+20);
    if(coin()<(waterside?.58:.27)){
     const pos=R.track(s,side*(8.4+coin()*14),id);
@@ -767,14 +769,14 @@ function crocArt(h,clock,frame){
   poly([at(x-.07,z-.083,h),at(x,z+.075,h+.094),at(x+.07,z-.067,h)],'#505f38');
  }
 }
-function hippoArt(deck,frame){
+function hippoArt(deck){
  const {s,lane,y,halfWidth:w,halfDepth:d,lift}=deck;
  const at=(x,z,h)=>vertex(s+z,lane+x,h);
- // Rings expand as the hippo pushes up from the riverbed, then fade.
+ // A trailing wake follows the same stroke and turn as the 3D model.
  const progress=(deck.step||0);
  if(lift>.03)for(let j=0;j<3;j++){
   const k=(progress+j*.21)%1,width=w+.18+k*.70;
-  wakePoly(s,lane,d+.24+k*.65,width,j%2?'#aecdc276':'#b6d1c674');
+  wakePoly(s,lane-.56*deck.direction,d+.24+k*.65,width,j%2?'#aecdc276':'#b6d1c674');
  }
  const shape=scale=>[[-.74,-.99],[-1,-.60],[-1,.35],[-.66,.86],[.66,.86],[1,.35],[1,-.60],[.74,-.99]].map(([x,z])=>[x*w*scale,z*d*scale]);
  const shell=shape(1),back=shape(.96);
@@ -786,14 +788,18 @@ function hippoArt(deck,frame){
  poly(back.map(([x,z])=>at(x,z,y)),'#a394a0');
  poly([[-.65,-1.30],[.65,-1.30],[.73,.62],[-.55,.91]].map(([x,z])=>at(x,z,y+.014)),'#b3a5ab');
  // Rounded muzzle, two ears and eyes at the water's edge; dark nostrils remain visible.
- const headY=.26+.20*lift;
- poly([[-.77,1.15],[-.82,1.91],[-.62,2.24],[.62,2.24],[.82,1.91],[.77,1.15]].map(([x,z])=>at(x,z,headY+.025)),'#8e7c86');
- poly([[-.57,1.54],[-.65,2.07],[.65,2.07],[.57,1.54]].map(([x,z])=>at(x,z,headY+.057)),'#b49a9d');
+ const headY=y-.03-.075*lift-deck.dip;
+ const sn=Math.sin(deck.heading),cs=Math.cos(deck.heading);
+ const head=(x,z,h)=>at(deck.headLane+x*cs+z*sn,deck.headDepth+z*cs-x*sn,h);
+ if(headY>0){
+ poly([[-.77,1.15],[-.82,1.91],[-.62,2.24],[.62,2.24],[.82,1.91],[.77,1.15]].map(([x,z])=>head(x,z-.89,headY+.025)),'#8e7c86');
+ poly([[-.57,1.54],[-.65,2.07],[.65,2.07],[.57,1.54]].map(([x,z])=>head(x,z-.89,headY+.057)),'#b49a9d');
  for(const side of [-1,1])for(const [x,z,height,r,ink] of [[.57,1.36,.10,.135,'#675b6a'],[.56,1.37,.11,.075,'#bc9da7'],[.39,1.65,.085,.075,'#413943'],[.29,1.96,.077,.060,'#594750']]){
-  const q=at(side*x,z,headY+height);if(q)oval(q.x,q.y,q.k*r,q.k*r*.73,ink);
+  const q=head(side*x,z-.89,headY+height);if(q)oval(q.x,q.y,q.k*r,q.k*r*.73,ink);
+ }
  }
  for(const side of [-1,1]){
-  const swing=.12*Math.sin(frame*4.4+deck.index);
+  const swing=.12*Math.sin(deck.step*TAU);
   line(at(side*(w+.2),-.78+swing,.042),at(side*(w+.62),-.95+swing,.042),'#c3ddd99a',1.25);
  }
 }
@@ -923,6 +929,7 @@ function landingRender(h,g,clock){
  }
  // Use the physical deck as the sole plane as soon as the ferry paws are over it.
  if(float&&h?.kind==='ferry'&&g.jumpTime>0)return {lift:g.height+float.y,shadow,slope};
+ if(h?.kind==='hippoislands'&&g.jumpTime>0)return {lift:g.height+R.hippoJumpBase(h,g.s,clock),shadow,slope};
  if(float&&h?.kind==='hippoislands'&&!g.jumpTime)return {lift:float.y,shadow,slope};
  return {lift:g.height+rise,shadow,slope};
 }
@@ -997,7 +1004,7 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
    const decks=ferry?[R.ferryPose(special,worldClock)]:Array.from({length:R.deckCount(special)},(_,i)=>R.raftPose(special,worldClock,i));
    // Decks are part of the track surface. Sorting a deck's center against a
    // runner's ground shadow was painting the boards on top of planted paws.
-   for(let i=decks.length-1;i>=0;i--)if(hippos)hippoArt(decks[i],frame);else raftArt({deck:decks[i],ferry,index:i},frame);
+   for(let i=decks.length-1;i>=0;i--)if(hippos)hippoArt(decks[i]);else raftArt({deck:decks[i],ferry,index:i},frame);
   }
  }
  const squirrelGroup=woodland?[g,...rivals].filter(r=>r&&!r.ghost&&!r.left):[];

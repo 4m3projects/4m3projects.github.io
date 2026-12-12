@@ -45,9 +45,9 @@ const courseCopy={
   acacia:['Akazienpfad · Savanne','Erste Savannenstrecke: freie Kurven zwischen Akazien und trockenem Gras.'],
   waterhole:['Wasserloch · Savanne','Lauf auf der trockenen Spur an den Wasserlöchern vorbei. Am Ufer wachsen Palmen.'],
   crocford:['Krokodilfurt · Savanne','Ein Krokodil schwimmt quer durch die schmale Furt. Spring vom trockenen Rand ans andere Ufer, wenn deine Spur frei ist.'],
-  hippoislands:['Nilpferdinseln · Savanne','Spring auf die Rücken von zwei Nilpferden. Sie stoßen sich vom Grund ab und setzen wieder auf. Taumelst du ins Wasser, paddelst du zur letzten sicheren Stelle.'],
+  hippoislands:['Nilpferdinseln · Savanne','Drei Nilpferde schwimmen quer zum Weg. Spring von Rücken zu Rücken und dann ans Ufer. Fällst du ins Wasser, paddelt dein Tier zur letzten sicheren Stelle zurück.'],
   crocApproach:'Bis zum Ufer laufen',crocWait:'Warte, bis die Spur frei ist',crocJump:'Spur frei: Jetzt springen!',crocAir:'Sprung ans andere Ufer',
-  hippoWait:'Warte, bis der Rücken vor dir ist',hippoJump:'Rücken vor dir: Jetzt springen!',hippoAir:'Sprung zur nächsten Insel',hippoShore:'Spring ans andere Ufer!',
+  hippoApproach:'Am Ufer auf das Sprungsignal warten',hippoWait:'Warte auf das nächste Nilpferd',hippoJump:'Jetzt springen!',hippoAir:'Sprung zur nächsten Insel',hippoShore:'Spring ans andere Ufer!',
   squirrels:['Eichhörnchenwald','Lauf nah an Eichhörnchen vorbei. Sie springen auf deinen Rücken, werfen Nüsse auf vorauslaufende Gegner und hüpfen wieder ab.'],
   squirrelNear:'Lauf dicht am Eichhörnchen vorbei!',squirrelRide:'Eichhörnchen reitet mit!',squirrelOff:'Das Eichhörnchen hüpft ab',squirrelToss:'Nuss unterwegs!',nutAua:'Aua!',nutStop:'Lass das!',
   unlockedAnimal:'Neues Tier',unlockedAnimals:'Neue Tiere',animalTrial:'Im Zeitrennen und gegen den Computer schaltest du Tiere frei. Online sind alle Tiere der gewählten Region sofort wählbar.',
@@ -72,9 +72,9 @@ const courseCopy={
   acacia:['Acacia Trail · Savanna','The first savanna course: open bends between acacias and dry grass.'],
   waterhole:['Waterhole · Savanna','Keep to the dry lane along the waterholes. Palm trees line the bank.'],
   crocford:['Crocodile Ford · Savanna','A crocodile swims across the narrow ford. Jump from the dry edge to the far bank when your lane is clear.'],
-  hippoislands:['Hippo Islands · Savanna','Jump onto the backs of two hippos as they push off the riverbed, rise and settle. If you land in the water, paddle back to the last safe spot.'],
+  hippoislands:['Hippo Islands · Savanna','Three hippos swim across the course. Jump from back to back, then to the far bank. If you fall in, your animal paddles back to the last safe spot.'],
   crocApproach:'Run to the riverbank',crocWait:'Wait for your lane to clear',crocJump:'Lane clear: jump now!',crocAir:'Jumping to the far bank',
-  hippoWait:'Wait until the hippo is ahead',hippoJump:'Hippo ahead: jump now!',hippoAir:'Jumping to the next island',hippoShore:'Jump to the far bank!',
+  hippoApproach:'Wait for the jump signal at the bank',hippoWait:'Wait for the next hippo',hippoJump:'Jump now!',hippoAir:'Jumping to the next island',hippoShore:'Jump to the far bank!',
   squirrels:['Squirrel Woods','Run close to a squirrel. It rides on your back, tosses nuts at racers ahead, then hops back off.'],
   squirrelNear:'Run close to the squirrel!',squirrelRide:'A squirrel is riding along!',squirrelOff:'The squirrel hops off',squirrelToss:'Nut incoming!',nutAua:'Ouch!',nutStop:'Cut it out!',
   unlockedAnimal:'New animal',unlockedAnimals:'New animals',animalTrial:'Unlock animals in Time Trial and CPU races. Online, every animal in the selected region is available.',
@@ -91,7 +91,7 @@ let unlocked=Math.min(R.courses.length,Math.max(1,Math.trunc(Number(read('unlock
 let chosen=read('course','oval');
 if(R.course(chosen).level>unlocked||!R.courses.some(c=>c.id===chosen))chosen='oval';
 let chosenLaps=R.lapCount(read('laps',1),'oval'),unlockedNow=null,animalUnlockedNow=[];
-const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v4':'')+':'+laps;
+const bestKey=(id,laps)=>id==='oval'?'best'+laps:'best:'+id+(id==='rafts'?':v4':id==='hippoislands'?':v2':'')+':'+laps;
 const titleOf=id=>copy[lang][R.course(id).id][0];
 const G=window.TierGhost,variant=$('variant');
 function storage(){try{return window.localStorage;}catch{return null;}}
@@ -695,7 +695,7 @@ function start3d(){
  if(loading3d||offline||simpleGraphics||autoSimple||noWebGL)return;
  const box=$('scene3d');if(!box)return;
  box.hidden=false;box.style.opacity=0;
- loading3d=import('./3d/tier3d.min.js?v=8').then(m=>m.create(box)).then(d=>{
+ loading3d=import('./3d/tier3d.min.js?v=9').then(m=>m.create(box)).then(d=>{
   draw3d=d;
   d.onReady=()=>{d.ready=true;box.style.opacity='';setGraphics();showPreview();};
   setGraphics();

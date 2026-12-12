@@ -31,7 +31,7 @@ const courses=[
  {id:'acacia',biome:'savanna',open:true,hazards:[]},
  {id:'waterhole',biome:'savanna',open:true,hazards:[pond(88,-8,1.3),pond(192,-1.25,8),pond(294,-8,1.3)]},
  {id:'crocford',biome:'savanna',open:true,feature:'crocford',hazards:[crossing('crocford',151,4.35)]},
- {id:'hippoislands',biome:'savanna',open:true,feature:'hippoislands',hazards:[crossing('hippoislands',198,16)]}
+ {id:'hippoislands',biome:'savanna',open:true,feature:'hippoislands',hazards:[crossing('hippoislands',198,25.4)]}
 ].map((c,i)=>Object.freeze({...c,level:i+1,hazards:Object.freeze(c.hazards.map(Object.freeze))}));
 Object.freeze(courses);
 const course=id=>courses.find(c=>c.id===id)||courses[0];
@@ -220,8 +220,8 @@ function ferryPose(h,time){
  const position=t<1.6?0:t<3.75?ease((t-1.6)/2.15):t<4.65?1:1-ease((t-4.65)/2.35);
  return {...boardPose(lerp(h.at+1.65,h.end-1.65,position),0,true),docked:t<=1.46,arrived:t>=3.75&&t<4.65};
 }
-const raftOffsets=[3.45,11.4,19.35];
-const deckCount=h=>h?.kind==='rafts'?3:h?.kind==='hippoislands'?2:h?.kind==='ferry'?1:0;
+const raftOffsets=[3.45,11.4,19.35],hippoOffsets=[4.1,12.7,21.3];
+const deckCount=h=>h?.kind==='rafts'?raftOffsets.length:h?.kind==='hippoislands'?hippoOffsets.length:h?.kind==='ferry'?1:0;
 const crossingVisual=id=>id==='rafts'||id==='hippoislands'||id==='crocford';
 const fordJumpTime=.72;
 function crocPose(h,time){
@@ -237,14 +237,27 @@ function fordClear(h,lane,time){
  const c=crocPose(h,time+fordJumpTime*.79);
  return Math.abs(lane-c.lane)>2.24+.32*c.wake;
 }
+// Three parallel swimming lanes. Move the rider with the same clock as the back.
 function hippoPose(h,time,i){
- const f=time/3.6+i*.43,cycle=f-Math.floor(f);
- const power=cycle<.5?rescueEase((cycle-.12)/.27):1-rescueEase((cycle-.62)/.27);
- const step=cycle<.5?rescueEase((cycle-.12)/.27):rescueEase((cycle-.62)/.27);
- // Brief rest, push from the bottom, rise and then settle again.
- const lift=Math.pow(Math.sin(Math.PI*step),1.2);
- const lane=(i===0?-1:1)*.92+(i===0?1:-1)*1.13*(2*power-1);
- return {s:h.at+(i===0?3.4:11.35),lane,y:.26+.29*lift,halfDepth:2.06,halfWidth:1.55,index:i,step,lift};
+ const f=.89*time+i*2.15, direction=Math.tanh(3.2*Math.cos(f));
+ const heading=1.94*direction;
+ const stroke=time*3.1+i*1.63, lift=.5+.5*Math.sin(stroke);
+ return {s:h.at+hippoOffsets[i],lane:2.72*Math.sin(f),y:.33+.125*lift,
+  halfDepth:2.48,halfWidth:2.28,index:i,lift,direction,heading,
+  headLane:2.08*Math.sin(heading),headDepth:.54+1.48*Math.cos(heading),
+  dip:.39*(1-direction*direction),step:stroke/(2*Math.PI)%1};
+}
+function nearestDeck(h,s){
+ const offsets=h.kind==='hippoislands'?hippoOffsets:raftOffsets;
+ return offsets.reduce((best,x,i)=>Math.abs(s-h.at-x)<Math.abs(s-h.at-offsets[best])?i:best,0);
+}
+function hippoJumpBase(h,s,time){
+ let base=0;
+ for(let i=0;i<deckCount(h);i++){
+  const d=hippoPose(h,time,i);
+  base=Math.max(base,d.y*rescueEase((d.halfDepth+1.65-Math.abs(s-d.s))/1.28));
+ }
+ return base;
 }
 function raftPose(h,time,i){
  if(h.kind==='hippoislands')return hippoPose(h,time,i);
@@ -382,14 +395,21 @@ function raftTransfer(h,t,from,lane,inset=raftSafety){
  const next=from+1;
  if(next===deckCount(h))return h.kind==='hippoislands'?'hippoShore':'raftShore';
  const deck=raftPose(h,t+raftJumpTime(from),next);
- const ready=Math.abs(lane-deck.lane)<=deck.halfWidth-inset;
+ let ready=Math.abs(lane-deck.lane)<=deck.halfWidth-inset;
+ if(ready&&h.kind==='hippoislands'){
+  // Leave time to react to the cue, including drift while riding the current back.
+  const reaction=.22;
+  const drift=from<0?0:hippoPose(h,t+reaction,from).lane-hippoPose(h,t,from).lane;
+  const target=hippoPose(h,t+reaction+raftJumpTime(from),next);
+  ready=Math.abs(lane+drift-target.lane)<=target.halfWidth-inset;
+ }
  return h.kind==='hippoislands'?(ready?'hippoJump':'hippoWait'):(ready?'raftJump':'raftWait');
 }
 function raftRescuePose(h,g){
  const p=g.recoveryTime;
  if(!h||!crossingVisual(h.kind)||!Number.isFinite(p)||p<0||p>=raftRescueTime)return null;
  const shore=h.kind==='crocford'||g.s<h.at+1.6,deck=shore?0:h.kind==='hippoislands'?
-  raftPose(h,g.time,g.s>(h.at+7.375)?1:0).y:deckTop;
+  raftPose(h,g.time,nearestDeck(h,g.s)).y:deckTop;
  const climb=clamp((p-rescueClimb)/(rescueTurn-rescueClimb),0,1);
  const turn=Math.PI*rescueEase((p-.11)/.34)*(1-rescueEase((p-rescueTurn)/(raftRescueTime-rescueTurn)));
  const swimming=p>=rescueSwim&&p<rescueClimb,climbing=p>=rescueClimb&&p<rescueTurn;
@@ -415,9 +435,10 @@ function featureHint(g){
   if(g.jumpTime>0)return 'crocAir';
   return g.s<h.gate-.1?'crocApproach':fordClear(h,g.lane,g.time)?'crocJump':'crocWait';
  }
+ if(h.kind==='hippoislands'&&g.s<h.gate-.001)return 'hippoApproach';
  if(g.jumpTime>0||g.boardTime!=null)return h.kind==='hippoislands'?'hippoAir':'raftAir';
  let from=g.feature?.raft??-1;
- if(!g.feature&&g.s>h.at+.1)from=h.kind==='hippoislands'?(g.s>h.at+7.375?1:0):(g.s>h.at+16.9?2:g.s>h.at+8?1:0);
+ if(!g.feature&&g.s>h.at+.1)from=nearestDeck(h,g.s);
  return raftTransfer(h,g.time,from,g.lane);
 }
 function scripted(g,h,dt,inp){
@@ -616,6 +637,40 @@ function ordered(states){
     const x=states[a],y=states[b];return Number(!!x.left)-Number(!!y.left)||Number(y.done)-Number(x.done)||(x.done&&y.done?x.time-y.time:y.s-x.s)||a-b;
   });
 }
+// Only CPU racers keep a reaction timer. A late decision can miss the moving
+// target. The regular landing and swimming rules handle the entire attempt.
+const botDecisions=new WeakMap();
+function botCrossing(g,h,i,delay){
+ const f=g.feature,from=f?.phase==='ride'?f.raft:-1;
+ if(f&&f.phase!=='ride')return {};
+ if(g.s<h.gate-.007)return {gas:1};
+ const ford=h.kind==='crocford',next=from+1,shore=!ford&&next===deckCount(h);
+ let plan=botDecisions.get(g);
+ if(!plan||plan.at!==h.at||plan.from!==from){
+  const pass=Math.floor(h.at/total);
+  // Stagger the hesitant jump across the pack. On a retry they check again at takeoff.
+  plan={at:h.at,from,wait:g.time+.28+delay,commit:null,
+   risky:!shore&&(ford?(i+pass)%3!==0:(i+pass+next)%3===0)};
+  botDecisions.set(g,plan);
+ }
+ const deck=ford||shore?null:raftPose(h,g.time+raftJumpTime(from),next);
+ const safe=ford?fordClear(h,g.lane,g.time+1/60):
+  shore||Math.abs(deck.lane-g.lane)<=deck.halfWidth-raftSafety-.22;
+ if(plan.commit!=null){
+  if(g.time<plan.commit)return {};
+  plan.commit=null;
+  plan.risky=false;
+  plan.wait=g.time+.32;
+  return {jump:true};
+ }
+ if(safe&&g.time>=plan.wait){
+  if(!plan.risky)return {jump:true};
+  plan.commit=g.time+.31+delay;
+  return {};
+ }
+ if(ford||shore)return {};
+ return {steer:clamp((deck.lane-g.lane)*2.5,-1,1)};
+}
 function botInput(g,states,i){
   const profile=[{}, {lane:-1.85,top:19.2,delay:.18}, {lane:1.55,top:18.3,delay:.34}, {lane:-.75,top:19.6,delay:.12}][i]||{lane:2.2,top:18.7,delay:.28};
   const {lane,top,delay}=profile;
@@ -640,20 +695,7 @@ function botInput(g,states,i){
   const crossing=featureAt(g.course,g.s);
   if(crossing&&g.s>=crossing.at-6&&g.s<=crossing.end){
    const f=g.feature;
-   if(crossing.kind==='crocford'){
-    if(f)return {};
-    return {gas:1,brake:false,steer:0,jump:g.s>=crossing.gate-.007&&!g.jumpTime&&fordClear(crossing,g.lane,g.time+1/60)};
-   }
-   if(crossing.kind==='rafts'||crossing.kind==='hippoislands'){
-    if(f?.phase==='rescue'||f?.phase==='board')return {};
-    const from=f?.raft??-1,cue=raftTransfer(crossing,g.time,from,g.lane,raftSafety+.27);
-    const next=from+1,source=from<0?null:raftPose(crossing,g.time,from);
-    const future=next===deckCount(crossing)?g.lane:raftPose(crossing,g.time+raftJumpTime(from),next).lane;
-    const aim=source?clamp(future,source.lane-source.halfWidth+raftSafety,source.lane+source.halfWidth-raftSafety):future;
-    const ready=['raftJump','raftShore','hippoJump','hippoShore'].includes(cue);
-    return {gas:1,brake:false,steer:g.jumpTime||ready?0:clamp((aim-g.lane)*3.3,-1,1),
-     jump:g.s>=crossing.gate-.007&&!g.jumpTime&&ready};
-   }
+   if(crossingVisual(crossing.kind))return botCrossing(g,crossing,i,delay);
    return {gas:1,brake:false,steer:f?0:clamp(-g.lane*.78,-1,1),
     jump:(g.s>=crossing.gate-.007)&&!g.jumpTime};
   }
@@ -709,6 +751,6 @@ function moveHeldSwipe(state,x,y,span){
   }
   return state.direction;
 }
-const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,createSquirrelLook,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,rosterFor,animalForCourse,featureAt,featureHint,featureRise,forestAnimals,savannaAnimals,needsSimpleGraphics,eagleFormation,eagleCameraView,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,deckCount,crocPose,fordClear,crossingVisual,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
+const api={track,total,stars,courses,squirrelSpotsNear,squirrelHint,createSquirrelLook,squirrelRide,squirrelOff,nutAir,nutImpact,course,lapCount,nextUnlock,animals,animalUnlock,animalChoices,rosterFor,animalForCourse,featureAt,featureHint,featureRise,forestAnimals,savannaAnimals,needsSimpleGraphics,eagleFormation,eagleCameraView,createEagleFlight,crossingSurface,platformAt,ferryPose,raftPose,deckCount,hippoJumpBase,crocPose,fordClear,crossingVisual,raftWet,raftSplash,raftRescuePose,raftRescueTime,raftBoardTime,upcoming,edges,blocks,maxSpeed,width,jumpDuration,create,step,clamp,inJumpField,inSwipeField,heldSwipe,moveHeldSwipe,createGrid,stepPack,botInput,ordered,relative,bodyWidth,bodyGap,raceProgress,finishRunoutTime,finishView};
 if(typeof module!=='undefined')module.exports=api;else root.TierRace=api;
 })(globalThis);

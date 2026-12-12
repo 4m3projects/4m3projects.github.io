@@ -205,7 +205,7 @@ export async function create(canvas) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       // Abgeflachter Rücken, rund auslaufende Flanken und eine schmalere Hüfte.
       const contour = n => Math.sign(n)*Math.abs(n)**.75;
-      p.setXYZ(i, w*contour(x)*(1 - .09*z*z + .055*z), -.96 + .96*(y > 0 ? Math.min(1, 1.21*y**.54) : y), d*contour(z));
+      p.setXYZ(i, w*contour(x)*(1 - .09*z*z + .055*z), -.96 + .96*(y > 0 ? Math.min(1, 1.36*y**.54) : y), d*contour(z));
     }
     barrel.computeVertexNormals();
     part(body, back, 0, 0, 0, 1, 1, 1, barrel);
@@ -214,8 +214,7 @@ export async function create(canvas) {
       part(body, skin, k*.66, -.585, -.92, .57, .54, .83);
     }
     // Kopf seitlich über der Wasserlinie. Die Mitte bleibt zum Landen frei.
-    const head = new THREE.Group(), side = deck.index ? -1 : 1;
-    head.position.set(side * 1.14, -.26, 1.02); head.rotation.y = side * 2.12; body.add(head);
+    const head = new THREE.Group(); body.add(head);
     part(head, skin, 0, 0, .45, .76, .52, .69);
     part(head, '#9d7c83', 0, -.05, 1.04, .75, .41, .59);
     for (const k of [-1, 1]) {
@@ -231,11 +230,13 @@ export async function create(canvas) {
     return (h, clock) => {
       const t = R.raftPose(h, clock, deck.index);
       place(body, t.s, t.lane, t.y);
-      head.position.y = -.17 - .13*t.lift;
+      // Beim Wenden zieht der Kopf einen Bogen und taucht kurz tiefer ein.
+      head.position.set(-t.headLane, -.15 - .075*t.lift - t.dip, t.headDepth);
+      head.rotation.y = -t.heading;
       head.rotation.x = .06 * Math.sin(TAU*t.step);
-      wake.position.y = waterY + .017 - t.y;
+      wake.position.set(.56*t.direction, waterY + .017 - t.y, 0);
       wake.scale.set(w + .3 + t.step*.88, d + .27 + t.step*.81, 1);
-      wake.material.opacity = .68 * t.lift;
+      wake.material.opacity = (.27 + .44*Math.abs(t.direction)) * Math.sin(Math.PI*t.step);
     };
   }
 
@@ -689,15 +690,7 @@ export async function create(canvas) {
     if (rescue) return { lift: rescue.lift + (rescue.p >= 2.33 ? (rescue.shore ? .064 : .004) : 0), turn: rescue.turn, swimming: rescue.swimming };
     if (float && !g.jumpTime) return { lift: float.y + .004, turn: 0 };
     if (float && h?.kind === 'ferry' && g.jumpTime > 0) return { lift: g.height + float.y, turn: 0, pitch: 0 };
-    if (h?.kind === 'hippoislands' && g.jumpTime > 0) {
-      // Die Rücken steigen und sinken auch während des Sprungs.
-      let base = 0;
-      for (let i = 0; i < R.deckCount(h); i++) {
-        const d = R.raftPose(h, clock, i);
-        base = Math.max(base, d.y * smooth((d.halfDepth + 1.65 - Math.abs(g.s - d.s))/1.28));
-      }
-      return { lift: g.height + base, turn: 0 };
-    }
+    if (h?.kind === 'hippoislands' && g.jumpTime > 0) return { lift: g.height + R.hippoJumpBase(h, g.s, clock), turn: 0 };
     let pitch = 0;
     if (slope) pitch = Math.atan2(R.featureRise(h, Math.min(h.gate, g.s + .7)) - R.featureRise(h, Math.max(h.at, g.s - .7)), 1.4);
     return { lift: g.height + rise, turn: 0, pitch };

@@ -42,10 +42,34 @@ awaitRace(a,x=>x.s>f.end);
 assert(a.recoveryTime==null);
 const h=R.featureAt('hippoislands',0);
 const b=waitAt('hippoislands',4.6);
-assert.equal(R.deckCount(h),2);
-let yMin=Infinity,yMax=-Infinity,lMin=Infinity,lMax=-Infinity;
-for(let t=0;t<3.6;t+=dt){const d=R.raftPose(h,t,0);yMin=Math.min(yMin,d.y);yMax=Math.max(yMax,d.y);lMin=Math.min(lMin,d.lane);lMax=Math.max(lMax,d.lane);}
-assert(yMax-yMin>.22&&lMax-lMin>2);
+assert.equal(R.deckCount(h),3);
+for(let index=0;index<3;index++){
+ const first=R.raftPose(h,0,index);
+ assert(first.halfWidth>1.55&&first.halfDepth>2.06);
+ assert(first.s-first.halfDepth>h.at&&first.s+first.halfDepth<h.end);
+ let min=0,max=0,previous=first;
+ for(let t=dt;t<7.2;t+=dt){
+  const d=R.raftPose(h,t,index);
+  min=Math.min(min,d.lane);max=Math.max(max,d.lane);
+  assert(Math.abs(d.lane-previous.lane)<.05&&Math.abs(d.y-previous.y)<.005);
+  assert.equal(R.platformAt(h,d.s,d.lane,t).index,index);
+  previous=d;
+ }
+ assert(min< -2.6&&max>2.6);
+}
+// No steering or repeated tapping needed. Allow 200 ms to react to each prompt.
+for(const start of [0,.5,1.3,2.1,3.8,5.1,6.6]){
+ const g=waitAt('hippoislands');g.time=start;
+ for(let index=0;index<3;index++){
+  awaitRace(g,x=>R.featureHint(x)==='hippoJump');
+  for(let i=0;i<12;i++)R.step(g,dt,{});
+  R.step(g,dt,{jump:true});
+  awaitRace(g,x=>x.feature?.phase==='ride'&&x.feature.raft===index);
+  assert.equal(g.hitSerial,0);
+ }
+ assert.equal(R.featureHint(g),'hippoShore');
+ R.step(g,dt,{jump:true});awaitRace(g,x=>x.s>h.end);
+}
 R.step(b,dt,{jump:true});awaitRace(b,x=>x.recoveryTime!=null);
 awaitRace(b,x=>x.recoveryTime==null);
 for(const id of ['crocford','hippoislands']){
@@ -57,7 +81,7 @@ for(const id of ['crocford','hippoislands']){
  }
  assert.equal(past.size,5,JSON.stringify(g));
  assert(g.done);
- if(id==='hippoislands')assert.deepEqual([...set],[0,1]);
+ if(id==='hippoislands')assert.deepEqual([...set],[0,1,2]);
  assert.equal(R.featureAt(id,R.total*4+.01).at-R.featureAt(id,0).at,4*R.total);
 }
 function roundTrip(g){
@@ -72,4 +96,31 @@ for(const id of ['crocford','hippoislands','rafts']){
  for(let i=0;i<2400&&g.s<h.end+.9;i++){roundTrip(g);R.step(g,dt,R.botInput(g,[g],1));}
  assert(g.s>=h.end+.9);
 }
-console.log('Ford: timed jump, safe return. Hippos: two boarding stages, bottom-driven motion and recovery. Both: five passes and online board/rescue payload roundtrip.');
+// CPU racers must swim and retry just like the player. A timing error is
+// possible but never necessary. All three must finish without getting stuck.
+const G=require('../tier-ghost');
+for(const id of ['hippoislands','rafts','crocford']){
+ const pack=R.createGrid(3,['springhare','jackal','zebra','lion'],id);
+ const ghosts=pack.map(g=>G.create(3,g.animal,id));
+ let falls=0;
+ for(let tick=0;tick<8000&&!pack.every(g=>g.done);tick++){
+  const inputs=pack.map((g,i)=>i?R.botInput(g,pack,i):{gas:1,jump:g.s>=R.featureAt(id,g.s).gate&&
+   ['hippoJump','hippoShore','raftJump','raftShore','crocJump'].includes(R.featureHint(g))});
+  R.stepPack(pack,dt,inputs);
+  pack.forEach((g,i)=>{
+   if(i&&g.recoveryTime===0)falls++;
+   G.record(ghosts[i],g);
+  });
+ }
+ assert(pack.every(g=>g.done),id);
+ assert(falls>0&&falls<=9,id+' CPU falls: '+falls);
+ if(id==='hippoislands'){
+  const storage=new Map();
+  const io={setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)};
+  for(const [i,g] of pack.entries()){
+   assert(G.save(io,ghosts[i],g.time));
+   assert(G.load(io,3,g.time,id),'replay after boarding and rescue');
+  }
+ }
+}
+console.log('Three moving hippos, delayed input, CPU mistakes and retries, replays, five passes and online pack roundtrip.');

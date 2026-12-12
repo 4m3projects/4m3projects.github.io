@@ -9,7 +9,7 @@ und Sprungweite; nur Aussehen und Bewegungen unterscheiden sich.
 | 10 · Akazienpfad | Ruhiger Einstieg: breite Kurven, Akazien, Gräser und Sterne, keine Hindernisse. | Springhase, Schakal |
 | 11 · Wasserloch | Trockene Spur auf wechselnden Seiten dreier Wasserlöcher, mit Palmen am Ufer. | Warzenschwein |
 | 12 · Krokodilfurt | Vom markierten Ufer über die schmale Furt springen, wenn die Spur frei ist. Ein quer schwimmendes Krokodil kündigt sich mit seiner Spur im Wasser an. Bei einem Fehlversuch paddelt das Tier zurück. | Zebra, Leopard |
-| 13 · Nilpferdinseln | Zwei Nilpferde stoßen sich vom Grund ab und setzen wieder auf. Nacheinander auf die Rücken und ans andere Ufer springen. Bei einem Fehlversuch geht es zur letzten sicheren Stelle. | Löwe, Löwin |
+| 13 · Nilpferdinseln | Drei Nilpferde schwimmen zeitversetzt von links nach rechts und zurück. Beim Sprungsignal auf den nächsten Rücken und zuletzt ans Ufer springen. Bei einem Fehlversuch geht es zur letzten sicheren Stelle. | Löwe, Löwin |
 
 Die Tierauswahl zeigt nur Tiere der jeweiligen Region. Bei einem Wechsel
 wird ein passendes freigeschaltetes Tier vorgeschlagen, etwa Hase ↔ Springhase,
@@ -22,6 +22,14 @@ Alle vier Savannenstrecken und sieben Renntiere unterstützen WebGL. Die
 3D-Ansicht liest die Positionen, Sprungfenster und Auflagehöhen der Flusstiere
 aus denselben Regeln wie die einfache Grafik. Diese bleibt für ältere Handys
 wählbar und wird ohne WebGL und in der Offline-Einzeldatei automatisch genutzt.
+
+Die Computergegner reagieren an Flößen, Krokodilfurt und Nilpferdinseln
+unterschiedlich schnell. Verpassen sie eine Landung, paddeln sie nach denselben
+Regeln zurück wie der Spieler. Beim nächsten Versuch prüfen sie die Landung
+direkt vor dem Absprung erneut.
+
+Bestzeiten und Geister der Nilpferdinseln werden für die neue Querung getrennt
+gespeichert. Bereits freigeschaltete Strecken und Tiere bleiben erhalten.
 
 ## Ideen für später
 

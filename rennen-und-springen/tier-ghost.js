@@ -10,7 +10,7 @@
  const bytes=7,maxSamples=2301,basePeriod=100,maxPeriod=3200,maxTime=7200;
  const finite=Number.isFinite,clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),q=(n,f,hi)=>clamp(Math.round(n*f),0,hi);
  function validLaps(laps){return Number.isInteger(laps)&&laps>=1&&laps<=5;}
- function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v4':'')+':'+laps);}
+ function key(laps,id){return prefix+(id==='oval'?laps:id+(id==='rafts'?':v4':id==='hippoislands'?':v2':'')+':'+laps);}
  const firstRescue=Math.round(R.jumpDuration*200)+1,firstBoard=238,steps=firstBoard-firstRescue-1,boardSteps=255-firstBoard;
  const decodePhase=(code,first,last,duration)=>code<first||code>last?null:Math.min((code-first)/(last-first)*duration,duration-1e-4);
  function interpolatePhase(a,b,t,ta,tb,f,duration){
@@ -105,9 +105,9 @@
    const data=decode(obj.frames),count=data.length/bytes-1,last=(count-1)*obj.period;
    if(!Number.isInteger(count)||count<1||count>maxSamples||last>obj.time+1||last+obj.period<obj.time-1)return null;
    const finish=Math.round(R.total*laps*20);
-   const rafts=id==='rafts';
+   const crossing=R.crossingVisual(id);
    let s=0;for(let i=0;i<data.length;i+=bytes){
-    const d=u16(data,i),river=rafts?R.featureAt(id,d/20):null;
+    const d=u16(data,i),river=crossing?R.featureAt(id,d/20):null;
     if((i===0&&d>1)||(d<s&&!(river&&d>=Math.floor(river.gate*20)-1&&s<=river.end*20&&s-d<=165))||d>finish+1||Math.abs(data[i+2]-128)>Math.ceil(R.width*25)||
      data[i+3]>Math.ceil(R.maxSpeed*10)||(data[i+4]>=firstRescue&&!(river&&d>=Math.floor(river.gate*20)-1&&d<=river.end*20&&data[i+3]===0)))return null;
     s=d;
