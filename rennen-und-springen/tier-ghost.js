@@ -59,7 +59,7 @@
  function record(rec,g){
   if(!rec?.valid)return;
   const {time,s,lane,speed,stride,jumpTime}=g,prev=rec.previous;
-  const recoveryTime=rec.id==='rafts'?(g.recoveryTime??null):null,boardTime=rec.id==='rafts'?(g.boardTime??null):null;
+  const wet=R.crossingVisual(rec.id),recoveryTime=wet?(g.recoveryTime??null):null,boardTime=wet?(g.boardTime??null):null;
   if(![time,s,lane,speed,stride,jumpTime].every(finite)||time<prev.time-1e-6||time>maxTime){rec.valid=false;return;}
   if(time<=prev.time+1e-9){
    if(time===0){put(rec.data,0,s,lane,speed,stride,jumpTime);Object.assign(prev,{s,lane,speed,stride,jumpTime});}

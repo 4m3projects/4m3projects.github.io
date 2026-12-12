@@ -163,16 +163,16 @@ const CUE_TAG='cue-v1', CUE_STEP=2048, CUE_KINDS=['log','pond','ditch','nut'], C
 // integer (10 ms units), without changing existing tracks or the relay API.
 const RIDE_RADIX=64,RIDE_OFF=480,RIDE_MAX=542,NUT_MAX=52;
 // 10 ms rescue elapsed, plus one so zero means no marker. One extra number
-// only on Raft Hops; the host still owns position and the return trajectory.
+// on the moving-deck/ford courses only; the host still owns the trajectory.
 const RESCUE_MAX=Math.round(RaceRules.raftRescueTime*100)+1,BOARD_BASE=512,BOARD_MAX=Math.round(RaceRules.raftBoardTime*100);
 function encodePack(states,withCue=false){
  return states.map(g=>{
   const a=[...STATE_FIELDS.map(k=>Math.round(g[k]*1000)/1000),g.done===true];
-  if((withCue||g.course==='squirrels'||g.course==='rafts')&&!g.done){
+  if((withCue||g.course==='squirrels'||RaceRules.crossingVisual(g.course))&&!g.done){
    const kind=CUE_KINDS.indexOf(g.hit),ms=Math.round(g.impact*1000);
    if(kind>=0&&Number.isInteger(ms)&&ms>0&&ms<=CUE_LIMIT[kind])a.push(kind*CUE_STEP+ms);
   }
-  if(g.course==='rafts'&&!g.done&&(Number.isFinite(g.recoveryTime)||Number.isFinite(g.boardTime))){
+  if(RaceRules.crossingVisual(g.course)&&!g.done&&(Number.isFinite(g.recoveryTime)||Number.isFinite(g.boardTime))){
    if(a.length===9)a.push(0);
    a.push(Number.isFinite(g.boardTime)?BOARD_BASE+clamp(Math.round(g.boardTime*100),0,BOARD_MAX):clamp(Math.round(g.recoveryTime*100)+1,1,RESCUE_MAX));
   }
@@ -189,7 +189,7 @@ function decodePack(raw,r,current){
  const limits=[[-12,r.total*5+.02],[-r.width-.1,r.width+.1],[0,r.maxSpeed+.02],[0,3600],[0,1000],[0,24000],[0,2],[0,r.jumpDuration+.001]];
  const out=[];
  for(const [index,a] of raw.entries()){
-  const hasSquirrels=current[index]?.course==='squirrels',hasRafts=current[index]?.course==='rafts';
+  const hasSquirrels=current[index]?.course==='squirrels',hasRafts=r.crossingVisual(current[index]?.course);
   if(!Array.isArray(a)||!(hasSquirrels||hasRafts?[9,10,11]:[9,10]).includes(a.length)||typeof a[8]!=='boolean'||!limits.every(([lo,hi],i)=>finite(a[i],lo,hi)))return null;
   let impact=0,hit=null,squirrelRide=0,squirrelOff=0,nutTime=0,recoveryTime=null,boardTime=null;
   if(a.length>9){
@@ -204,7 +204,7 @@ function decodePack(raw,r,current){
    if(!Number.isSafeInteger(a[10])||a[10]<1||a[10]>BOARD_BASE+BOARD_MAX||a[10]>RESCUE_MAX&&a[10]<BOARD_BASE)return null;
    if(a[10]>=BOARD_BASE)boardTime=Math.min((a[10]-BOARD_BASE)/100,r.raftBoardTime-1e-4);
    else recoveryTime=Math.min((a[10]-1)/100,r.raftRescueTime-1e-4);
-   const h=r.featureAt('rafts',a[0]);
+   const h=r.featureAt(current[index].course,a[0]);
    if(a[0]<h.gate-.01||a[0]>h.end||a[2]>.01||a[6]>.01||a[7]>.01||(hit&&hit!=='pond'))return null;
   }else if(a.length===11){
    if(!Number.isSafeInteger(a[10])||a[10]<=0)return null;
@@ -475,7 +475,7 @@ function create(options={}){
     const h=race.featureAt?.(room.course,g.s);
     // Both samples are standing on the same board. Evaluate its position at
     // the same smoothed clock the canvas uses instead of lagging behind it.
-    if(h?.kind==='rafts')for(const [key,duration] of [['recoveryTime',race.raftRescueTime],['boardTime',race.raftBoardTime]]){
+    if(race.crossingVisual(h?.kind))for(const [key,duration] of [['recoveryTime',race.raftRescueTime],['boardTime',race.raftBoardTime]]){
      const x=a[key],y=g[key];
      if(x!=null&&y!=null)value[key]=x+(y-x)*mix;
      else if(y!=null&&g.time-value.time<=y+.01)value[key]=Math.max(0,y-(g.time-value.time));
@@ -623,7 +623,7 @@ function create(options={}){
       !root.Game4M3Invite.joinKeyOk(invite.joinKey)||!root.Game4M3Invite.roomKeyOk(invite.roomKey)))throw Error('invalid_invite');
    const courseId=which==='join'?(invite?.rules[2]||'oval'):(race.course?.(settings.course).id??'oval');
    const p={type:'tier-online-v1',course:courseId,secret:invite?.roomKey??b64(crypto.getRandomValues(new Uint8Array(32))),
-    animal:animal(settings.animal),laps:invite?.rules[1]??(race.lapCount?.(settings.laps,courseId)??Math.round(clamp(settings.laps||1,1,5))),stun:settings.stun===true};
+    animal:race.animalForCourse?.(animal(settings.animal),1,'online',courseId)??animal(settings.animal),laps:invite?.rules[1]??(race.lapCount?.(settings.laps,courseId)??Math.round(clamp(settings.laps||1,1,5))),stun:settings.stun===true};
    const s=which==='join'?await relay.join(invite.gameId,invite.joinKey,p):await relay.create(2,p);
    return install(s,p);
   }finally{opening=false;}

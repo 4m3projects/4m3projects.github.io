@@ -23,3 +23,16 @@ const initial=R.create(1,'acacia'),a={...initial,animal:'springhare',strikes:new
 for(let i=0;i<180;i++){R.step(a,1/60,{gas:1});R.step(b,1/60,{gas:1});}
 assert.deepEqual([a.speed,a.s,a.time],[b.speed,b.s,b.time]);
 console.log('Savanna progression, identical speed, separate ghost data, continuous passes and graphic fallback');
+assert.equal(R.animalForCourse('hare',10,'trial','acacia'),'springhare');
+assert.equal(R.animalForCourse('springhare',10,'trial','oval'),'hare');
+assert.equal(R.animalForCourse('dog',10,'cpu','acacia'),'jackal');
+assert.equal(R.animalForCourse('deer',12,'trial','acacia'),'zebra');
+assert.equal(R.animalForCourse('cat',13,'trial','waterhole'),'lion');
+assert.equal(R.animalForCourse('lioness',13,'trial','oval'),'cat');
+assert.equal(R.animalForCourse('deer',1,'online','waterhole'),'zebra');
+assert.deepEqual(R.animalChoices(1,'online','acacia'),R.savannaAnimals);
+assert.deepEqual(R.animalChoices(1,'online','oval'),R.forestAnimals);
+assert(!R.animalChoices(11,'cpu','waterhole').includes('deer'));
+assert(R.animalChoices(13,'trial','waterhole').includes('lioness'));
+assert(!R.animalChoices(11,'trial','waterhole').includes('lioness'));
+console.log('Regional rosters, unlocked equivalents and offline/online differences');
