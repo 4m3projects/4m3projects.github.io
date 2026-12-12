@@ -5,7 +5,7 @@ const project='hamster-simulation',game='hamsterheim',url='https://4m3projects.g
 const q=new URLSearchParams(location.search),requested=q.get('save');
 let id=/^[a-z0-9-]{1,96}$/.test(requested||'')?requested:'aktuelles-gehege';
 let aimPos=null, pieceDrag=null, placementClick=null;
-let angle=-9,panX=0,panY=0,magnify=1,panning=false,drag=null,aim=null;
+let panX=0,panY=0,magnify=1,panning=false,drag=null,aim=null;
 const sideNames={front:'Vorne',back:'Hinten',left:'Links',right:'Rechts'};
 let s=H.initial(),chosen='house',status='',saveBlocked=false,liveReady=false,queue=Promise.resolve(),dialogFrom=null;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -185,8 +185,67 @@ function returnToCabinet(item,show=true){
  refresh();
  if(show&&studioActive())openDrawer('cabinet');
 }
+const plan3dBox=$('#plan-3d');
+let plan3d=null,planLoading=null,planFailed=false,planKey='',planDrag=null;
+function realPlan(){return plan3d&&!plan3dBox.hidden;}
+function stopPlan3d(){
+ if(plan3d){const old=plan3d;plan3d=null;old.stop();}
+ planKey='';planDrag=null;plan3dBox.hidden=true;
+}
+function planPreview(item=aim,point=aimPos){
+ if(!realPlan())return;
+ const r=item&&point&&H.freeRect(s,item,point.x,point.y,true);
+ plan3d.placement(r,Boolean(r&&!H.moveFree({...s},item,r.x,r.y)));
+}
+function setupReal3d(){
+ const wants=s.purchasedHousing&&!s.moved&&s.view==='3d';
+ if(!s.purchasedHousing||s.moved||planFailed){stopPlan3d();return;}
+ if(!wants){plan3d?.active(false);plan3dBox.hidden=true;return;}
+ if(!plan3d){
+  if(planLoading)return;
+  planLoading=import('./3d/gehege3d.min.js?v=7')
+    .then(m=>m.start(plan3dBox,{sandDepth:(state,key)=>H.sandDepth(state,key)},{editor:true}))
+    .then(r=>{
+      planLoading=null;plan3d=r;
+      if(s.moved){stopPlan3d();return;}
+      plan3dBox.querySelector('canvas').addEventListener('webglcontextlost',()=>{if(plan3d===r)useFallback();});
+      updatePlan();
+      if(realPlan()&&aim)focusPlan();
+    },useFallback);
+  return;
+ }
+ const rects=H.rects(s).map(r=>({...r,covered:H.coveredSand(s,r.id)}));
+ const state={...s,bedding:s.stage===3&&s.bedding};
+ const key=JSON.stringify([state.length,state.width,state.height,state.bedding,state.depth,state.diameter,state.supports,state.waterOnHouse,state.sandSize,rects.map(r=>[r,H.sandDepth(state,r.id)])]);
+ plan3dBox.hidden=false;plan3d.active(true);
+ $('#board').hidden=true;
+ if(key!==planKey){planKey=key;plan3d.build(state,rects).catch(useFallback);}
+ plan3d.panMode(panning);planPreview();camera();
+}
+function useFallback(){
+ planLoading=null;planFailed=true;stopPlan3d();
+ if(!s.moved)updatePlan();
+}
+function focusPlan(item){
+ if(realPlan())plan3dBox.querySelector('canvas').focus({preventScroll:true});
+ else ((item&&$('[data-piece="'+item+'"]'))||$('.free-floor'))?.focus({preventScroll:true});
+}
+function showPlacedOptions(){
+ const list=el('div',undefined,'tool-actions');
+ for(const {id} of H.rects(s))list.append(button(H.furniture[id].name,()=>switchDialog(()=>openEquipment(id))));
+ if(s.waterOnHouse)list.append(button(H.furniture.water.name,()=>switchDialog(()=>openEquipment('water'))));
+ if(!list.children.length)list.append(el('p','Noch nichts eingerichtet. Wähle zuerst ein Teil im Hamsterschrank.'));
+ openDialog('Eingerichtete Teile',list);
+}
 function camera(){
- const board=$('#board'),scene=$('#scene');board.style.setProperty('--yaw',angle+'deg');
+ const board=$('#board'),scene=$('#scene');
+ if(realPlan()){
+  scene.dataset.pan='false';$('#pan-toggle').setAttribute('aria-pressed',String(panning));
+  $('#rotate-left').hidden=$('#rotate-right').hidden=false;
+  $('#zoom-out').disabled=$('#zoom-in').disabled=false;
+  plan3d.panMode(panning);return;
+ }
+
  const pad=getComputedStyle(scene), usableW=scene.clientWidth-parseFloat(pad.paddingLeft)-parseFloat(pad.paddingRight)-8;
  const usableH=scene.clientHeight-parseFloat(pad.paddingTop)-parseFloat(pad.paddingBottom)-12;
  if(usableW>1&&usableH>1){
@@ -196,14 +255,9 @@ function camera(){
  const x=clamp(panX,-scene.clientWidth*.44,scene.clientWidth*.44),y=clamp(panY,-scene.clientHeight*.42,scene.clientHeight*.42);
  scene.style.setProperty('--pan-x',x+'px');scene.style.setProperty('--pan-y',y+'px');scene.style.setProperty('--magnify',magnify);
  scene.dataset.pan=String(panning);$('#pan-toggle').setAttribute('aria-pressed',String(panning));
- $('#rotate-left').hidden=$('#rotate-right').hidden=s.view!=='3d';
+ $('#rotate-left').hidden=$('#rotate-right').hidden=true;
  $('#zoom-out').disabled=magnify<=.8;$('#zoom-in').disabled=magnify>=2.2;
- if(s.view==='3d'){
-  const rad=Math.abs(angle)*Math.PI/180,w=board.offsetWidth,h=board.offsetHeight;
-  const rotatedW=Math.cos(rad)*w+Math.sin(rad)*h,rotatedH=Math.sin(rad)*w+Math.cos(rad)*h;
-  const zoom=Math.min(studioActive()?.96:.83,(scene.clientWidth-32)/(rotatedW*1.10||1),(scene.clientHeight-21)/(rotatedH*.83*1.10||1));
-  board.style.setProperty('--zoom',Math.max(.26,zoom)*magnify);
- }
+
 }
 function setView(view){
  s.view=view;panX=0;panY=0;magnify=1;panning=false;status='';persist();updatePlan();
@@ -257,13 +311,13 @@ function updatePlan(){
  $('.views').hidden=!has;$('#camera').hidden=!has;$('#measure').hidden=!has;
  $('#waiting-plan').hidden=has;scene.dataset.empty=String(!has);
  if(!has){
-  $('#board').hidden=true;$('#elevation').hidden=true;$('#place-tip').textContent='';
+  stopPlan3d();$('#board').hidden=true;$('#elevation').hidden=true;$('#place-tip').textContent='';
   return;
- }scene.dataset.view=s.view;scene.dataset.bedding=String(s.bedding);scene.dataset.vent=String(s.vent);
+ }scene.dataset.view=s.view==='3d'?'2d':s.view;scene.dataset.bedding=String(s.stage!==2&&s.bedding);scene.dataset.vent=String(s.vent);
  $('#side-view').value=Object.hasOwn(sideNames,s.view)?s.view:'';
  all('button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===s.view)));
  const board=$('#board');board.hidden=Object.hasOwn(sideNames,s.view);$('#elevation').hidden=!board.hidden;
- board.dataset.bedding=String(s.bedding);board.style.setProperty('--fill',Math.min(100,s.depth*2)+'%');board.replaceChildren();camera();
+ board.dataset.bedding=String(s.stage!==2&&s.bedding);board.style.setProperty('--fill',Math.min(100,s.depth*2)+'%');board.replaceChildren();camera();
  const floor=el('div',undefined,'free-floor');
  floor.tabIndex=0;
  floor.setAttribute('aria-label','Freier Bauplan. Ein Teil wählen, dann mit Pfeiltasten den Platz bewegen und mit Enter ablegen.');
@@ -290,11 +344,11 @@ function updatePlan(){
  if(s.moved){const pet=icon('hamster',H.species[s.species].color);pet.id='resident';board.append(pet);}
  $('#measure').textContent=`${s.length} × ${s.width} × ${s.height} cm · ${format(s.length*s.width/10000)} m²`;
  const fill=$('#plan-sand-progress');fill.replaceChildren();if(s.stage>=2)fill.append(sandMeter('placed','Aufgestellt',studioActive()));
- if(s.bedding)$('#measure').textContent+=' · Buddeleinstreu getrennt';
+ if(s.stage===3&&s.bedding)$('#measure').textContent+=' · Buddeleinstreu getrennt';
 
- $('#place-tip').dataset.active=String(Boolean(status||aim));
- $('#place-tip').textContent=status||(aim?`${H.furniture[aim].name}: Tippe auf die gewünschte Stelle. Mit Esc brichst du ab.`:'')||(s.bedding?s.depth+' cm Einstreu im Buddelbereich':s.stage===2?(board.hidden?'Zum Platzieren: 2D oder 3D wählen.':'Teil aus dem Schrank wählen oder vorhandene Einrichtung ziehen.'):'Innenmaße in Zentimetern');
- elevation();
+ $('#place-tip').dataset.active=String(Boolean(status||aim||s.view==='3d'&&planFailed));
+ $('#place-tip').textContent=status||(aim?`${H.furniture[aim].name}: Tippe auf die gewünschte Stelle. Mit Esc brichst du ab.`:'')||(s.view==='3d'&&planFailed?'3D ist in diesem Browser nicht verfügbar. Du kannst im 2D-Plan weiter einrichten.':'')||(s.stage===3&&s.bedding?s.depth+' cm Einstreu im Buddelbereich':s.stage===2?(board.hidden?'Zum Platzieren: 2D oder 3D wählen.':'Teil aus dem Schrank wählen oder vorhandene Einrichtung ziehen.'):'Innenmaße in Zentimetern');
+ elevation();setupReal3d();
 }
 function updateChecks(){
  const out=$('#checks');out.replaceChildren();
@@ -353,7 +407,7 @@ function startPlace(item){
  chosen=item;aim=item;aimPos=null;panning=false;status='';
  if(Object.hasOwn(sideNames,s.view))setView('2d');else updatePlan();
  if(studioActive())closeDrawer(false);else $('.preview').scrollIntoView({block:'start'});
- $('.free-floor')?.focus({preventScroll:true});
+ focusPlan();
 }
 function positionPiece(el,r){
  if(!r)return;
@@ -378,7 +432,7 @@ function finishPlacement(item,point,focus=true){
  }else{
   status='Hier überschneiden sich zwei Gegenstände. Wähle eine freie Stelle.';updatePlan();
  }
- if(focus)($(`[data-piece="${item}"]`)||$('.free-floor'))?.focus({preventScroll:true});
+ if(focus)focusPlan(item);
 }
 const plan=$('#board');
 plan.addEventListener('click',e=>{
@@ -424,6 +478,53 @@ plan.addEventListener('keydown',e=>{
  if(aim){const fitted=H.freeRect(s,aim,next.x,next.y,true);if(fitted)aimPos={x:fitted.x,y:fitted.y};positionPiece($('.free-cursor'),fitted);}
  else finishPlacement(item,next);
 });
+// Empty-space dragging belongs to the camera. Dragging a model or choosing
+// a placement spot is captured first so OrbitControls does not move the view.
+function planEvent(e){return realPlan()&&e.target===plan3dBox.querySelector('canvas');}
+plan3dBox.addEventListener('pointerdown',e=>{
+ if(!planEvent(e)||panning||s.stage!==2||e.button!==0||!e.isPrimary||e.shiftKey||e.ctrlKey||e.metaKey)return;
+ const item=aim||plan3d.pieceAt(e.clientX,e.clientY);
+ if(!item)return;
+ const point=plan3d.floorAt(e.clientX,e.clientY,!aim);
+ if(!point)return;
+ const r=!aim&&H.rects(s).find(x=>x.id===item);
+ planDrag={id:e.pointerId,item,tap:!aim,x:e.clientX,y:e.clientY,dx:r?r.x-point.x:0,dy:r?r.y-point.y:0};
+ e.stopPropagation();e.target.setPointerCapture(e.pointerId);
+},true);
+plan3dBox.addEventListener('pointermove',e=>{
+ const d=planDrag;if(!planEvent(e)||d?.id!==e.pointerId)return;
+ e.stopPropagation();
+ if(!d.dragged&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
+ d.dragged=true;
+ const p=plan3d.floorAt(e.clientX,e.clientY,true);
+ planPreview(d.item,p&&{x:p.x+d.dx,y:p.y+d.dy});
+},true);
+plan3dBox.addEventListener('pointerup',e=>{
+ const d=planDrag;if(!planEvent(e)||d?.id!==e.pointerId)return;
+ e.stopPropagation();planDrag=null;planPreview();
+ if(d.tap&&!d.dragged){openEquipment(d.item);return;}
+ if(d.dragged&&d.tap&&drawerMode==='cabinet'&&drawer.contains(document.elementFromPoint(e.clientX,e.clientY))){returnToCabinet(d.item,false);return;}
+ const p=plan3d.floorAt(e.clientX,e.clientY,d.dragged);
+ if(p&&plan3dBox.contains(document.elementFromPoint(e.clientX,e.clientY)))finishPlacement(d.item,{x:p.x+d.dx,y:p.y+d.dy},e.pointerType!=='touch');
+},true);
+for(const type of ['pointercancel','lostpointercapture'])plan3dBox.addEventListener(type,()=>{
+ if(planDrag){planDrag=null;planPreview();}
+},true);
+plan3dBox.addEventListener('keydown',e=>{
+ if(!planEvent(e)||e.altKey||e.ctrlKey||e.metaKey)return;
+ const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(aim&&(dir||e.key==='Enter'||e.key==='Escape')){
+  e.preventDefault();e.stopPropagation();
+  if(e.key==='Escape'){aim=null;aimPos=null;status='Platzieren abgebrochen.';updatePlan();return;}
+  if(e.key==='Enter'){finishPlacement(aim,aimPos);return;}
+  const n=e.shiftKey?5:1,r=H.freeRect(s,aim,aimPos.x+dir[0]*n,aimPos.y+dir[1]*n,true);
+  if(r)aimPos={x:r.x,y:r.y};
+  planPreview();return;
+ }
+ const cmd={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down','+':'zoom-in','=':'zoom-in','-':'zoom-out','[':'turn-left',']':'turn-right'}[e.key];
+ if(cmd){e.preventDefault();plan3d.step(cmd);}
+ else if(e.key==='Enter'&&s.stage===2){e.preventDefault();showPlacedOptions();}
+},true);
 function categoryFor(item){return item==='wheel'?'wheels':['sand','sand2','sand3'].includes(item)?'sand':item==='cage'?'cages':'fittings';}
 function equipmentFields(item){
  const area=el('div',undefined,'equipment-fields');
@@ -537,8 +638,9 @@ cabinet.addEventListener('pointerup',e=>{
  const d=cabinetDrag;if(d?.id!==e.pointerId)return;cabinetDrag=null;
  if(!d.ghost)return;
  d.ghost.remove();cabinetClickBlocked=true;setTimeout(()=>{cabinetClickBlocked=false;},0);
- const floor=$('.free-floor');
- if(floor?.contains(document.elementFromPoint(e.clientX,e.clientY))&&!panning)finishPlacement(d.item,boardPoint(floor,e.clientX,e.clientY),false);
+ const floor=$('.free-floor'),target=document.elementFromPoint(e.clientX,e.clientY);
+ if(!panning&&realPlan()&&plan3dBox.contains(target))finishPlacement(d.item,plan3d.floorAt(e.clientX,e.clientY),false);
+ else if(floor?.contains(target)&&!panning)finishPlacement(d.item,boardPoint(floor,e.clientX,e.clientY),false);
 });
 for(const type of ['pointercancel','lostpointercapture'])cabinet.addEventListener(type,()=>{cabinetDrag?.ghost?.remove();cabinetDrag=null;});
 function openShop(tab){
@@ -673,7 +775,7 @@ function render(focus=false){
  document.body.classList.toggle('habitat-mode',habitat);
  $('#habitat').hidden=!habitat;$('#main').hidden=habitat||build;$('.topbar').hidden=habitat||build;
  if(habitat){
-  $('#habitat-title').textContent='Dein Gehege';
+  stopPlan3d();$('#habitat-title').textContent='Dein Gehege';
   HamsterHabitat.open(s);updateButton();
   if(focus)$('#habitat-title').focus({preventScroll:true});
   return;
@@ -745,12 +847,12 @@ function next(){
 }
 function openDialog(title,...parts){dialogFrom=document.activeElement;$('#dialog-title').textContent=title;$('#dialog-content').replaceChildren(...parts);$('#dialog').showModal();$('#close').focus();}
 $('#close').onclick=()=>$('#dialog').close();
- $('#dialog').addEventListener('close',()=>{if(!$('#dialog').open&&!document.activeElement?.closest('.free-floor'))dialogFrom?.focus({preventScroll:true});});
+ $('#dialog').addEventListener('close',()=>{if(!$('#dialog').open&&!document.activeElement?.closest('.free-floor,#plan-3d canvas'))dialogFrom?.focus({preventScroll:true});});
 $('#help').onclick=()=>{
  const description=[
  'Wähle einen Dsungaren, einen Roborowski oder einen Goldhamster. Tippe auf „Weiter“, dann fängst du mit dem Einkauf an.',
  'Wähle im Laden ein passendes Gehege aus. Lege es in den Warenkorb und tippe dort auf „Bestellen“. Dann öffnet sich der Bauplan. In der Einkaufsliste siehst du, was noch fehlt.',
- 'Bestelle Zubehör im Laden. Nimm ein Teil aus dem Hamsterschrank und tippe für seinen Platz auf den Gehegeboden. Bereits platzierte Teile kannst du ziehen oder mit den Pfeiltasten verschieben. Tippe auf ein Teil, um Stützen hinzuzufügen. In der Seitenansicht kannst du sie sehen.',
+ 'Bestelle Zubehör im Laden. Nimm ein Teil aus dem Hamsterschrank und tippe für seinen Platz auf den Gehegeboden. Ziehe ein Teil an einen neuen Platz oder tippe es an, um Stützen hinzuzufügen. In 3D dreht das Ziehen auf einem freien Bereich die Kamera. Im 2D-Plan lassen sich die Teile auch mit den Pfeiltasten verschieben.',
  'Bestelle grabfähige, staubarme Einstreu. Erst nach den Stützen verteilst du sie. Stelle die Tiefe ein, tippe „Einstreu verteilen“ und schau in der Seitenansicht nach. Wenn alle Häkchen da sind, kann dein Hamster einziehen.',
  'Dein Hamster erkundet das eingerichtete Gehege, rennt im Laufrad und wälzt sich im Sandbad. Wechsle zwischen 2D und 3D. In 3D dreht Ziehen die Ansicht. Mit „Verschieben“ bewegst du stattdessen den Bildausschnitt. Das geht auch mit zwei Fingern, gedrückter rechter Maustaste oder den Pfeiltasten im 3D-Bild. Mit einer Spreizgeste oder dem Mausrad zoomst du. ⤢ zeigt wieder das ganze Gehege; ↷ dreht um eine Achtelrunde. Tippe auf das Mehrkammernhaus, um zu sehen, wie dein Hamster darin verschwindet. Die tägliche Pflege kommt später.'
  ][s.stage];const sources=document.querySelector('.info details').cloneNode(true);
@@ -791,13 +893,13 @@ full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFull
 document.addEventListener('fullscreenchange',()=>full.setAttribute('aria-label',document.fullscreenElement?'Vollbild beenden':'Vollbild'));
 all('button[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $('#side-view').onchange=e=>{if(e.target.value)setView(e.target.value);};
-$('#rotate-left').onclick=()=>{angle=clamp(angle-9,-27,27);camera();};
-$('#rotate-right').onclick=()=>{angle=clamp(angle+9,-27,27);camera();};
-$('#zoom-in').onclick=()=>zoom(.20);$('#zoom-out').onclick=()=>zoom(-.20);
+$('#rotate-left').onclick=()=>plan3d?.step('turn-left');
+$('#rotate-right').onclick=()=>plan3d?.step('turn-right');
+$('#zoom-in').onclick=()=>realPlan()?plan3d.step('zoom-in'):zoom(.20);$('#zoom-out').onclick=()=>realPlan()?plan3d.step('zoom-out'):zoom(-.20);
 $('#pan-toggle').onclick=()=>{panning=!panning;camera();};
-$('#camera-reset').onclick=()=>{angle=-9;panX=panY=0;magnify=1;panning=false;camera();};
+$('#camera-reset').onclick=()=>{if(realPlan())plan3d.reset();panX=panY=0;magnify=1;panning=false;camera();};
 if(typeof ResizeObserver==='function')new ResizeObserver(camera).observe($('#scene'));else window.addEventListener('resize',camera);
-$('#scene').addEventListener('pointerdown',e=>{if(!panning)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY};e.currentTarget.setPointerCapture(e.pointerId);});
+$('#scene').addEventListener('pointerdown',e=>{if(!panning||realPlan())return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX,panY};e.currentTarget.setPointerCapture(e.pointerId);});
 $('#scene').addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;panX=drag.panX+e.clientX-drag.x;panY=drag.panY+e.clientY-drag.y;camera();});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('#scene').addEventListener(event,()=>drag=null);
 $('#setup-home').onclick=()=>{if(s.purchasedHousing)go(2);};
