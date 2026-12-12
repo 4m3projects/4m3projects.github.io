@@ -12,3 +12,20 @@
 **Sandbäder:** Unter „Sandbäder“ kannst du bis zu drei Schalen jeweils in einer eigenen Größe bestellen. Ein großes Bad oder mehrere nutzbare Innenflächen können das Spielziel erreichen. Warenkorb und Schrank zählen noch nicht als aufgestellt. Ein optionaler Halbdeckel deckt die hintere Hälfte ab; die andere Hälfte braucht einen freien Zugang von vorne oder seitlich. Die Spielwerte sind keine allgemeingültigen Mindestmaße. [Hamsterrettung Nord erklärt den geschützten Bereich](https://hamsterrettung-nord.jimdofree.com/ratgeber/sandbad/).
 
 **Große Einrichtungsansicht:** Ab „Einrichten“ nutzt das Gehege die gesamte verfügbare Spielfläche, auch vor der Einstreu. In 3D siehst du vor dem Einstreuen den leeren Boden und die Stützen; erst beim Einzug erscheint die Hamsterfigur. „Hamsterschrank“ öffnet die Seitenleiste. Am Handy ein Teil antippen und danach seinen Platz im Gehege wählen; am Rechner kannst du es bei offener Seitenleiste auch ins Gehege oder zurück ziehen. Über die Optionen eines eingerichteten Teils geht „Zurück in den Hamsterschrank“ ebenfalls. Einkäufe bleiben erhalten. Die Prüfliste und später die Einstreu lassen sich separat einblenden. Der Vollbildknopf des Browsers ist optional.
+
+## Spiel-Pflegestellen und Hilfe beim Weitergehen
+
+Die erste Auswahl zeigt fiktive Pflegestellen mit einzelnen Hamsterprofilen,
+keine echten Vermittlungsanzeigen. Das gewählte Profil übernimmt die Tierart
+für Gehege und Ausstattung. Bestehende Spielstände ohne Profil bleiben gültig.
+
+„Als Nächstes“ nennt den ersten offenen Punkt und bietet die passende Aktion:
+Warenkorb öffnen, fehlendes Zubehör holen oder aufstellen, Stützen setzen,
+Sandbadzugang freimachen, Streutiefe ändern oder Einstreu verteilen. Auch
+frühere offene Punkte werden angezeigt, ohne Spieler ungefragt aus der Ansicht
+zu werfen. Im Einrichtungsvollbild liegt die Erklärung in der Prüfliste,
+nicht über dem 3D-Gehege. Die Prüfliste gruppiert ältere und aktuelle Hürden.
+
+`node --test hamster-simulation/tests/*.cjs` prüft auch
+Spielstand-Kompatibilität, profilabhängige Auswahl und konkrete Hinweise
+zu Einkaufs-, Kollisions-, Stützen- und Einstreufehlern.

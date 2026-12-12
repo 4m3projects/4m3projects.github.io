@@ -383,3 +383,17 @@ body.studio-mode{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dv
 #scene:has(.free-floor[data-placing=true]) #plan-3d{cursor:crosshair}
 #plan-3d canvas{display:block;width:100%;height:100%;touch-action:none}
 #plan-3d canvas:focus-visible{outline:2px solid #f6dfa4;outline-offset:-3px}
+
+/* The next action stays in the work panel so the enclosure keeps its space. */
+.step-guide{display:grid;gap:.45rem;margin:.5rem 0 .65rem;padding:.65rem .72rem;border:1px solid #d6ae6e;border-inline-start:4px solid #bd782e;border-radius:10px;background:#fff2dc;color:#392b19;overflow-wrap:anywhere}
+.step-guide[data-ready=true]{border-color:#9bb5a0;border-inline-start-color:#487350;background:#e6f0e2;color:#233c28}
+.step-guide-copy p{margin:.23rem 0 0;line-height:1.35}
+.step-guide button{justify-self:start;max-width:100%;min-height:44px;text-align:start;padding-inline:.63rem}
+#checks h3{margin:.62rem 0 .35rem;font-size:1rem}
+#step-guide{scroll-margin-block:4px}
+#step-guide:focus,#checks:focus{outline:2px solid #976524;outline-offset:2px}
+#studio-drawer{scroll-padding-top:56px}
+@media(max-width:570px){
+ #studio-drawer .step-guide{padding:.49rem .56rem}
+ #studio-drawer .step-guide-copy p{font-size:.92rem}
+}

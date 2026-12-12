@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module!=='undefined')module.exports=api;else root.HamsterHome=api;})(globalThis,()=>{
+(function(root,factory){const node=typeof module!=='undefined';const api=factory(node?require('./pflegestellen.js'):root.HamsterFoster);if(node)module.exports=api;else root.HamsterHome=api;})(globalThis,Foster=>{
 'use strict';
 const species={
  dsungare:{name:'Dsungarischer Zwerghamster',area:6000,width:50,height:50,preset:[120,50,50],depth:25,wheel:27,sand:[20,20],color:'#a9a8b2',tip:'Tiefe Einstreu ist wichtiger als eine zweite Etage: Hier kann dein Hamster Gänge buddeln.'},
@@ -60,7 +60,7 @@ const products=Object.fromEntries([
  ...Object.entries(furniture).filter(([key])=>!['wheel','sand','sand2','sand3'].includes(key)).map(([key,f])=>({id:'item-'+key,key,category:'fittings',name:f.name}))
 ].map(p=>[p.id,p]));
 const needs=['cage',...required,'bedding'];
-const initial=()=>({version:3,species:'dsungare',view:'2d',stage:0,length:120,width:50,height:50,depth:25,vent:false,owned:[],supports:[],bedding:false,diameter:20,sandSize:'small',sandExtras:{},sandCovers:{},slots:Array(count).fill(null),free:{},waterOnHouse:false,moved:false,purchasedHousing:false,purchasedBedding:false,cart:[]});
+const initial=()=>({version:3,species:'dsungare',petProfile:'',view:'2d',stage:0,length:120,width:50,height:50,depth:25,vent:false,owned:[],supports:[],bedding:false,diameter:20,sandSize:'small',sandExtras:{},sandCovers:{},slots:Array(count).fill(null),free:{},waterOnHouse:false,moved:false,purchasedHousing:false,purchasedBedding:false,cart:[]});
 function applyPreset(s){[s.length,s.width,s.height]=species[s.species].preset;}
 function owned(s,key){
  if(key==='cage')return s.purchasedHousing;
@@ -212,10 +212,18 @@ const overlaps=(a,b)=>a.left<b.right-.001&&b.left<a.right-.001&&a.back<b.front-.
 function rects(s){
  return [...s.slots.flatMap((id,i)=>id?[footprintRect(s,id,i)]:[]),...Object.entries(s.free||{}).flatMap(([id,p])=>{const r=freeRect(s,id,p.x,p.y);return r?[r]:[];})];
 }
-function moveFree(s,id,x,y){
- if(s.moved||!s.purchasedHousing||!Object.hasOwn(furniture,id)||!owned(s,id))return false;
+function checkPlacement(s,id,x,y){
+ if(s.moved)return {reason:'Dein Hamster ist schon eingezogen; der Bauplan ist geschlossen.'};
+ if(!s.purchasedHousing)return {reason:'Bestelle zuerst ein Gehege.'};
+ if(!Object.hasOwn(furniture,id)||!owned(s,id))return {reason:'Das Teil ist noch nicht im Hamsterschrank. Bestelle es zuerst.'};
  const r=freeRect(s,id,x,y,true);
- if(!r||rects(s).some(o=>o.id!==id&&overlaps(r,o)))return false;
+ if(!r)return {reason:'Das Teil passt in dieser Größe nicht auf den Gehegeboden.'};
+ const clash=rects(s).find(o=>o.id!==id&&overlaps(r,o));
+ if(clash)return {reason:`Hier steht schon: ${furniture[clash.id].name}. Wähle einen freien Platz.`};
+ return {rect:r};
+}
+function moveFree(s,id,x,y){
+ const {rect:r}=checkPlacement(s,id,x,y);if(!r)return false;
  s.free={...s.free,[id]:{x:r.x,y:r.y}};
  s.slots=s.slots.map(k=>k===id?null:k);
  if(id==='water')s.waterOnHouse=false;
@@ -304,6 +312,7 @@ function safe(s){
  const owned=s.owned===undefined?[...used,...(s.waterOnHouse?['water']:[])]:s.owned;
  if(!Array.isArray(owned)||owned.length>Object.keys(furniture).length+Object.keys(supplies).length||new Set(owned).size!==owned.length||Array.from(owned).some(k=>!Object.hasOwn(furniture,k)&&!Object.hasOwn(supplies,k)))return null;
  const out=Object.fromEntries(Object.keys(initial()).map(k=>[k,['slots','supports','cart'].includes(k)?[...s[k]]:s[k]]));
+ out.petProfile=Foster?.get(s.petProfile)?.species===out.species?s.petProfile:'';
  out.sandExtras={...extras};out.sandCovers={...covers};
  out.free=Object.fromEntries(Object.entries(free).map(([id,{x,y}])=>[id,{x,y}]));
  if(Object.keys(free).length&&!layout(out).ok)return null;
@@ -317,19 +326,25 @@ function checks(s){
  const a=species[s.species];
  const wide=s.width>=a.width&&s.length>=100&&s.length*s.width>=a.area;
  const fit=layout(s).ok;
+ const missing=required.filter(k=>k==='sand'?sandArea(s)<=0:!placed(s,k)&&!(k==='water'&&s.waterOnHouse));
+ const unstable=heavy.filter(k=>placed(s,k)&&!s.supports.includes(k));
+ const inaccessible=inaccessibleBaths(s), sand=sandProgress(s);
+ const minDepth=a.depth,maxDepth=s.height-15, cartHas=key=>s.cart.some(id=>products[id]?.key===key);
+ const names=keys=>keys.map(k=>furniture[k].name).join(', ');
+ const m2=n=>(n/10000).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m²';
  return [
-  {step:1,ok:s.purchasedHousing,title:'Gehege bestellt',tip:'Lege ein passendes Gehege in den Warenkorb und bestelle es, bevor du den Bauplan öffnen kannst.'},
-  {step:1,ok:wide,title:'Zusammenhängende Grundfläche',tip:`Mindestens ${(a.area/10000).toLocaleString('de-DE',{minimumFractionDigits:2})} m² am Stück, zum Beispiel ${a.preset.join(' × ')} cm innen. Etagen zählen nicht mit.`},
-  {step:1,ok:s.height>=a.height,title:'Gehegehöhe',tip:`Mindestens ${a.height} cm Innenhöhe. Das Laufrad steht in einer eigenen, gesicherten Ecke.`},
-  {step:1,ok:s.vent,title:'Belüftung und Abdeckung',tip:'Wähle die gut belüftete, gesicherte Gitterabdeckung statt eines geschlossenen Deckels.'},
-  {step:2,ok:required.every(k=>k==='sand'?sandArea(s)>0:placed(s,k)||(k==='water'&&s.waterOnHouse)),title:'Alle fünf Dinge eingerichtet',tip:'Mehrkammernhaus, Laufrad, Sandbad, Verstecke und Wassernapf gehören ins Gehege.'},
-  {step:2,ok:heavy.every(k=>!placed(s,k)||s.supports.includes(k)),title:'Schwere Einrichtung gesichert',tip:'Wähle Haus, Laufrad, Sandbad und das Keramikversteck nacheinander und setze sie auf standsichere Stützen, bevor die Einstreu hineinkommt.'},
-  {step:2,ok:s.diameter>=a.wheel&&s.diameter+5<=s.height,title:'Passendes Laufrad',tip:`Wähle eine geschlossene Lauffläche und mindestens ${a.wheel} cm Innendurchmesser.`},
-  {step:2,ok:sandComplete(s),title:'Groß genug zum Sandbaden',tip:inaccessibleBaths(s).length?'Vor mindestens einem Halbdeckelbad ist der Zugang versperrt. Lass an der offenen Hälfte Platz.':`Für das Spiel fehlen noch ${sandProgress(s).missingPercent} % Sandfläche. Die frei zugänglichen Innenflächen aller aufgestellten Bäder zählen zusammen (Spielziel: ${sandTarget(s).toLocaleString('de-DE')} cm²).`},
-  {step:2,ok:fit,title:'Platz für die Einrichtung',tip:'Die Einrichtung darf sich nicht überlappen. Eine große Sandzone braucht die ganze Breite.'},
-  {step:3,ok:s.purchasedBedding,title:'Einstreu bestellt',tip:'Kaufe grabfähige, unparfümierte Einstreu im Laden und schließe die Bestellung ab.'},
-  {step:3,ok:s.depth>=a.depth&&s.height-s.depth>=15,title:'Grabfähige Einstreu',tip:`Mindestens ${a.depth} cm tief im zusammenhängenden Buddelbereich. Lass Platz nach oben und halte Rad und Sandzone frei.`},
-  {step:3,kind:'spread',ok:s.bedding,title:'Einstreu ist verteilt',tip:'Tippe auf „Einstreu verteilen“. Schau, wie der Boden sich füllt und die Stützen darunter verschwinden.'}
+  {id:'order-cage',step:1,ok:s.purchasedHousing,title:'Gehege bestellt',tip:cartHas('cage')?'Dein Gehege liegt im Warenkorb. Tippe dort auf „Bestellen“.':'Wähle im Laden ein passendes Gehege. Lege es in den Warenkorb und bestelle es.'},
+  {id:'area',step:1,ok:wide,title:'Zusammenhängende Grundfläche',tip:`Dein Gehege: ${m2(s.length*s.width)} und ${s.width} cm breit. Das Spielziel: mindestens ${m2(a.area)} am Stück, ${a.width} cm breit und 100 cm lang. Etagen zählen nicht mit.`},
+  {id:'height',step:1,ok:s.height>=a.height,title:'Gehegehöhe',tip:`Dein Gehege ist innen ${s.height} cm hoch. Für diese Hamsterart sind im Spiel mindestens ${a.height} cm vorgesehen.`},
+  {id:'vent',step:1,ok:s.vent,title:'Belüftung und Abdeckung',tip:'Wähle im Laden ein Gehege mit einer gut belüfteten, gesicherten Gitterabdeckung.'},
+  {id:'furnishings',step:2,ok:!missing.length,title:'Alle fünf Dinge eingerichtet',items:missing,tip:missing.length?`Im Gehege fehlt noch: ${names(missing)}. Lege vorhandene Teile aus dem Hamsterschrank ins Gehege.`:'Mehrkammernhaus, Laufrad, Sandbad, Versteck und Wassernapf stehen bereit.'},
+  {id:'stilts',step:2,ok:!unstable.length,title:'Schwere Einrichtung gesichert',items:unstable,tip:unstable.length?`Stützen fehlen unter: ${names(unstable)}. Tippe das Teil an und wähle „Auf Stützen stellen“, damit beim Buddeln nichts absackt.`:'Alle schweren Gegenstände stehen sicher.'},
+  {id:'wheel',step:2,ok:s.diameter>=a.wheel&&s.diameter+5<=s.height,title:'Passendes Laufrad',tip:s.diameter<a.wheel?`Dein Laufrad hat ${s.diameter} cm Innendurchmesser. Für diese Hamsterart brauchst du im Spiel mindestens ${a.wheel} cm, damit der Rücken beim Laufen gerade bleibt.`:`Das ${s.diameter}-cm-Laufrad braucht mit Abstand nach oben mindestens ${s.diameter+5} cm Gehegehöhe. Wähle ein passendes Rad oder ein höheres Gehege.`},
+  {id:'sand',step:2,ok:sandComplete(s),title:'Groß genug zum Sandbaden',items:inaccessible,tip:inaccessible.length?`Der Zugang ist versperrt bei: ${names(inaccessible)}. Lass an der offenen Hälfte Platz; erst dann zählt die Fläche mit.`:`Es fehlen ${sand.missingPercent} % Sandfläche (${sand.missing.toLocaleString('de-DE')} cm²). Die zugänglichen Innenflächen aller aufgestellten Bäder zählen zusammen.`},
+  {id:'layout',step:2,ok:fit,title:'Platz für die Einrichtung',tip:'Einrichtungsstücke dürfen sich nicht überschneiden. Wähle einen freien Platz oder räume ein Teil zurück in den Hamsterschrank.'},
+  {id:'order-bedding',step:3,ok:s.purchasedBedding,title:'Einstreu bestellt',tip:cartHas('bedding')?'Die Einstreu liegt im Warenkorb. Tippe dort auf „Bestellen“.':'Lege grabfähige, unparfümierte Einstreu in den Warenkorb und bestelle sie.'},
+  {id:'depth',step:3,ok:s.depth>=minDepth&&s.depth<=maxDepth,title:'Grabfähige Einstreu',tip:s.depth<minDepth?`Du hast ${s.depth} cm eingestellt. Stelle mindestens ${minDepth} cm ein, damit der Hamster im Buddelbereich Gänge anlegen kann.`:`Bei ${s.depth} cm Einstreu bleiben nur ${s.height-s.depth} cm nach oben. Stelle höchstens ${maxDepth} cm ein, damit genug Platz bleibt.`},
+  {id:'spread',step:3,kind:'spread',ok:s.bedding,title:'Einstreu ist verteilt',tip:'Wenn die anderen Häkchen gesetzt sind, tippe auf „Einstreu verteilen“, damit sich der Boden um die Stützen füllt.'}
  ];
 }
 function place(s,item,i){
@@ -348,5 +363,5 @@ function place(s,item,i){
  if(!nextCells.cells[anchor]||nextCells.cells[anchor].item!==item)return false;
  s.slots=next;s.free=trial.free; if(item==='water')s.waterOnHouse=false;s.bedding=false;return true;
 }
-return {species,furniture,supplies,placed,rects,freeRect,moveFree,positions,heavy,initial,applyPreset,safe,checks,place,prepared,spread,layout,footprint,onRoof,remove,support,offers,products,sandOptions,sandKeys,sandKind,sandDepth,coveredSand,sandTarget,sandProgress,bowlArea,coveredEntry,inaccessibleBaths,needs,owned,bought,offered,addToCart,removeFromCart,orderCart,shoppingList,itemSize,sandArea};
+return {species,furniture,supplies,placed,rects,freeRect,checkPlacement,moveFree,positions,heavy,initial,applyPreset,safe,checks,place,prepared,spread,layout,footprint,onRoof,remove,support,offers,products,sandOptions,sandKeys,sandKind,sandDepth,coveredSand,sandTarget,sandProgress,bowlArea,coveredEntry,inaccessibleBaths,needs,owned,bought,offered,addToCart,removeFromCart,orderCart,shoppingList,itemSize,sandArea};
 });
