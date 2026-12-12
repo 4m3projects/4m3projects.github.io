@@ -185,6 +185,8 @@ return props;}
 const roundProps=makeProps('oval');
 const openProps=[],autumnProps=[];let autumnTrees;
 function create(canvas){
+ const eagleFlight=R.createEagleFlight();
+ let eagleCourse, eagleDistance=0;
 const c=canvas.getContext('2d',{alpha:false});
 const racePC=Math.cos(.105),racePS=Math.sin(.105),previewPC=Math.cos(.12),previewPS=Math.sin(.12);
 let W=0,H=0,dpr=1,F=1,CX=0,CY=0,X=0,Z=0,Y=0,sn=0,cs=1,pitchC=previewPC,pitchS=previewPS;
@@ -664,7 +666,8 @@ function rampArt(h){
 }
 function eagleArt(o,frame){
  const {s,lane,y,p}=o,k=p.k,flap=Math.sin(frame*7.4+o.offset);
- const P=(u,v,w)=>vertex(s+w,lane+u,y+v);
+ const cs=Math.cos(o.yaw),sn=Math.sin(o.yaw);
+ const P=(u,v,w)=>vertex(s+w*cs+u*sn,lane+u*cs-w*sn,y+v+u*o.bank);
  poly([P(-.30,0,-.55),P(.31,0,-.55),P(.24,.38,.51),P(-.24,.38,.51)],'#4b301d');
  for(const sign of [-1,1]){
   const h=.63+flap*.38,tip=.37+flap*1.03;
@@ -752,18 +755,24 @@ function draw(g,frame,steer=0,id='fox',rivals=[]){
  const end=Math.round((g.s+22)/R.total)*R.total;
  if(end<=g.laps*R.total&&end>=g.s-7&&end<g.s+104)for(let i=0;i<14;i++)for(let q=0;q<2;q++)strip(end-.30+q*.38,end+.10+q*.38,-R.width+i*R.width/7,-R.width+(i+1)*R.width/7,(i+q)%2?'#f7eed2':'#4c4433');
  const objects=[];
- if(special&&special.end>=g.s-10&&special.at<=g.s+94){
+ if(eagleCourse!==courseId||g.s<eagleDistance-R.total/2)eagleFlight(null,frame,[]);
+ eagleCourse=courseId;eagleDistance=g.s;
+ if(special?.kind==='eagle'){
+  const group=[g,...rivals].filter(r=>r&&!r.ghost&&!r.left&&!r.done);
+  const riders=group.filter(r=>r.s>special.gate+.025&&r.s<special.end+.85)
+   .map(r=>({key:r.id??(r===g?'local':r),s:r.s,lane:r.lane,y:R.featureRise(special,r.s)+1.62}));
+  const birds=eagleFlight(special,frame,riders);
+  if(special.end>=g.s-58&&special.at<=g.s+94)for(const bird of birds){
+   const p=vertex(bird.s,bird.lane,bird.y);if(p)objects.push({kind:'eagle',p,...bird});
+  }
+ }else eagleFlight(null,frame,[]);
+ if(special&&special.kind!=='eagle'&&special.end>=g.s-10&&special.at<=g.s+94){
   const ferry=special.kind==='ferry',rafts=special.kind==='rafts';
   if(ferry||rafts){
    const decks=ferry?[R.ferryPose(special,worldClock)]:[0,1,2].map(i=>R.raftPose(special,worldClock,i));
    // Decks are part of the track surface. Sorting a deck's center against a
    // runner's ground shadow was painting the boards on top of planted paws.
    for(let i=decks.length-1;i>=0;i--)raftArt({deck:decks[i],ferry,index:i},frame);
-  }else{
-   const riders=[g,...rivals].filter(r=>r&&!r.ghost&&r.s>special.gate+.08&&r.s<special.end);
-   const birds=riders.length?riders.map((r,i)=>({s:r.s+.28,lane:r.lane,y:R.featureRise(special,r.s)+1.62,offset:i*.45})):
-    [{s:special.gate+4+Math.sin(frame*.85)*3.3,lane:Math.sin(frame*1.17)*3.15,y:4.7+Math.sin(frame*1.85)*.35,offset:0}];
-   for(const bird of birds){const p=vertex(bird.s,bird.lane,bird.y);if(p)objects.push({kind:'eagle',p,...bird});}
   }
  }
  if(courseId==='squirrels'){
